@@ -603,7 +603,7 @@ class _EventTicketsPageState extends State<EventTicketsPage> with WidgetsBinding
                 ],
               ),
             ),
-          ],
+          ], 
 
           bottom: TabBar(
             tabs: [

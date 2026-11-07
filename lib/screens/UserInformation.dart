@@ -260,6 +260,14 @@ class _UserInformationPageState extends State<UserInformationPage> with WidgetsB
           icon: Icons.work_outline,
           valueColor: _getRoleColor(),
         ),
+        if( widget.user.role.toUpperCase().contains('TRANSPORTER'))
+        _buildInfoRow(
+          context: context,
+          label: 'Paid Receipt',
+          value: '${widget.user.paidSms}',
+          icon: Icons.receipt_long,
+        ),
+
       ],
     );
   }

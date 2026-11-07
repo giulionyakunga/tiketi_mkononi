@@ -21,6 +21,10 @@ class SystemUsersPage extends StatefulWidget {
 
 class _SystemUsersPageState extends State<SystemUsersPage> {
   List<UserProfile> users = [];
+  List<UserProfile> users2 = [];
+  bool _isSearchBarVisible = false;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
 
   @override
   void initState() {
@@ -115,6 +119,7 @@ class _SystemUsersPageState extends State<SystemUsersPage> {
         if(dataList.length > 0) {
           setState(() {
             users = dataList.map((json) => UserProfile.fromJson2(json)).toList();
+            users2 = dataList.map((json) => UserProfile.fromJson2(json)).toList();
           });
         }
       } if (response.statusCode == 401) {
@@ -198,40 +203,60 @@ class _SystemUsersPageState extends State<SystemUsersPage> {
                 Chip(
                   label: Text(
                     user.role.toUpperCase(),
-                    style: const TextStyle(fontSize: 12),
+                    style: const TextStyle(fontSize: 10),
                   ),
-                  backgroundColor: (user.role.toUpperCase() == 'ADMIN') ? Colors.green[100] : (user.role.toUpperCase() == 'ORGANIZER') ? Colors.orange[100] : Colors.blue[100],
+                  backgroundColor: user.role.toUpperCase() == 'ADMIN' ? Colors.green[100]
+                  : user.role.toUpperCase() == 'ORGANIZER' ? Colors.orange[100]
+                  : user.role.toUpperCase().contains('TRANSPORTER') ? Colors.teal[100] 
+                  : Colors.blue[100],
+                  padding: EdgeInsets.zero,
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  side: BorderSide.none,
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            Text('Joined On: ${DateFormat('dd MMM yyyy').format(DateTime.parse(user.createdAt!.toIso8601String()))}'),
-            const SizedBox(height: 8),
+            const SizedBox(height: 2),
+            Text(
+              'Joined On: ${DateFormat('dd MMM yyyy').format(DateTime.parse(user.createdAt!.toIso8601String()))}',
+              overflow: TextOverflow.ellipsis, // Truncates with ellipsis
+              style: const TextStyle(
+                fontSize: 10,
+              ),
+            ), 
+            const SizedBox(height: 2),
             Row(
               children: [
                 IconButton(
-                  icon: Icon(Icons.phone, color: Colors.orange[800]),
+                  icon: Icon(Icons.phone, color: Colors.green[800]),
                   onPressed: () => _launchPhoneCall(user.phoneNumber),
                 ),
-                const SizedBox(width: 8),
                 TextButton(
                   onPressed: () => _launchPhoneCall(user.phoneNumber),                  
                   child: Text(user.phoneNumber),
                 )
               ],
             ),
-            const SizedBox(height: 8),
             Row(
               children: [
                 IconButton(
-                  icon: Icon(Icons.email, color: Colors.grey),
+                  icon: Icon(Icons.email, color: Colors.blue[800]),
                   onPressed: () => _launchEmailApp(
                     recipient: user.email,
                     subject: 'Tiketi_Mkononi',
                     body: '',
                   ),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
+                  ),
                 ),
-                const SizedBox(width: 8),
                 TextButton(
                   onPressed: () => _launchEmailApp(
                     recipient: user.email,
@@ -239,20 +264,39 @@ class _SystemUsersPageState extends State<SystemUsersPage> {
                     body: '',
                   ),
                   child: Text(user.email),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
+                  ),
                 )
 
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 2),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 ElevatedButton.icon(
-                  icon: const Icon(Icons.check_circle, size: 18),
-                  label: const Text('More'),
+                  icon: const Icon(Icons.info, size: 14),
+                  label: const Text(
+                    'More',
+                    style: TextStyle(fontSize: 10),
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.green,
                     foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
                   ),
                   onPressed: () async {
                     await Navigator.push(
@@ -261,7 +305,7 @@ class _SystemUsersPageState extends State<SystemUsersPage> {
                         builder: (context) => UserInformationPage(user: user),
                       ),
                     );
-                  }
+                  },
                 ),
               ],
             ),
@@ -271,25 +315,221 @@ class _SystemUsersPageState extends State<SystemUsersPage> {
     );
   }
 
+  
+  void _onSearchChanged() {
+    setState(() {
+      _searchQuery = _searchController.text;
+    });
+    users = _filterUsers(users2);
+  }
+
+  List<UserProfile> _filterUsers(List<UserProfile> users) {
+    List<UserProfile> filtered = users;
+    
+    // Apply search filter
+    if (_searchQuery.isNotEmpty) {
+      filtered = filtered.where((user) => 
+        user.firstName.toLowerCase().contains(_searchQuery.toLowerCase()) || user.lastName.toLowerCase().contains(_searchQuery.toLowerCase()) ||
+        user.email.toLowerCase().contains(_searchQuery.toLowerCase()) || user.phoneNumber.toLowerCase().contains(_searchQuery.toLowerCase())
+      ).toList();
+    }
+    return filtered;
+  }
+
+    Widget _buildSearchBar(bool isDarkMode, bool isLargeScreen) {
+      final theme = Theme.of(context);
+      final colorScheme = theme.colorScheme;
+
+      return Padding(
+        padding: EdgeInsets.symmetric(
+          vertical: 8,
+          horizontal: isLargeScreen ? 200 : 0,
+        ),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            color: isDarkMode
+                ? colorScheme.surfaceContainerHighest.withOpacity(0.8)
+                : colorScheme.surface.withOpacity(0.9),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(isDarkMode ? 0.2 : 0.1),
+                blurRadius: 12,
+                spreadRadius: 1,
+                offset: const Offset(0, 3),
+              ),
+            ],
+            border: Border.all(
+              color: isDarkMode
+                  ? colorScheme.outline.withOpacity(0.3)
+                  : colorScheme.outline.withOpacity(0.2),
+              width: 1,
+            ),
+          ),
+          child: TextField(
+            controller: _searchController,
+            decoration: InputDecoration(
+              hintText: 'Search user...',
+              hintStyle: TextStyle(
+                fontSize: isLargeScreen ? 16 : 14,
+                color: colorScheme.onSurface.withOpacity(0.6),
+              ),
+              border: InputBorder.none,
+              prefixIcon: Padding(
+                padding: const EdgeInsets.only(left: 16, right: 8),
+                child: Icon(
+                  Icons.search_rounded,
+                  size: isLargeScreen ? 24 : 20,
+                  color: isDarkMode ? Colors.white70 : Colors.orange[800]
+                ),
+              ),
+              suffixIcon: _searchQuery.isNotEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: IconButton(
+                        icon: Icon(
+                          Icons.close_rounded,
+                          size: isLargeScreen ? 24 : 20,
+                          color: colorScheme.onSurface.withOpacity(0.6),
+                        ),
+                        onPressed: () {
+                          _searchController.clear();
+                          _onSearchChanged();
+                          FocusScope.of(context).unfocus();
+                        },
+                      ),
+                    )
+                  : null,
+              contentPadding: EdgeInsets.symmetric(
+                vertical: isLargeScreen ? 18 : 14,
+                horizontal: 16,
+              ),
+              isDense: true,
+            ),
+            style: TextStyle(
+              fontSize: isLargeScreen ? 16 : 14,
+              color: colorScheme.onSurface,
+            ),
+            cursorColor: colorScheme.primary,
+            cursorWidth: 1.5,
+            cursorHeight: isLargeScreen ? 20 : 18,
+            onChanged: (value) => _onSearchChanged(),
+          ),
+        ),
+      );
+    }
+
+  PopupMenuItem<String> _buildMenuItem({
+    required IconData icon,
+    required String text,
+    required String value,
+  }) {
+    return PopupMenuItem<String>(
+      value: value,
+      height: 44,
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 20,
+            color: Colors.grey.shade800,
+          ),
+          const SizedBox(width: 12),
+          Text(
+            text,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override 
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDarkMode = theme.brightness == Brightness.dark;
+    final isLargeScreen = MediaQuery.of(context).size.width > 768;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(
+        title: _isSearchBarVisible ? _buildSearchBar(isDarkMode, isLargeScreen) : 
+        Text(
           'System Users (${users.length})',
-          style: TextStyle(fontSize: 18),
+          style: TextStyle(fontSize: 16),
         ),
+        
         backgroundColor: const Color.fromARGB(255, 240, 244, 247),
         foregroundColor: Colors.black,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Refreshing users...')),
-              );
-              fetchUsers();
-            },
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // 📅 Date Picker
+                if (!_isSearchBarVisible)
+                IconButton(
+                  icon: const Icon(Icons.refresh),
+                  onPressed: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Refreshing users...')),
+                    );
+                    fetchUsers();
+                  },
+                ),
+                if (!_isSearchBarVisible)
+                PopupMenuButton<String>(
+                  padding: EdgeInsets.zero,
+                  tooltip: 'More Options',
+                  elevation: 8,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  icon: Icon(
+                    Icons.more_vert,
+                    color: Colors.orange.shade800,
+                    size: 22,
+                  ),
+                  onSelected: (value) {
+                    if (value == 'search') {
+                      setState(() {
+                        _isSearchBarVisible = !_isSearchBarVisible;
+                        _searchController.clear();
+                        _onSearchChanged();
+                      });
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    _buildMenuItem(
+                      icon: Icons.search_rounded,
+                      text: 'Search User',
+                      value: 'search',
+                    ),
+                    const PopupMenuDivider(),
+                  ],
+                ),
+                if (_isSearchBarVisible)
+                IconButton(
+                  padding: EdgeInsets.zero,
+                  constraints: BoxConstraints(),
+                  icon: Icon(
+                    Icons.close,
+                    color: Colors.orange[800],
+                  ),
+                  onPressed: () {
+                    _searchController.clear();
+                    _onSearchChanged();
+                    FocusScope.of(context).unfocus();
+                    setState(() {
+                      _isSearchBarVisible = !_isSearchBarVisible;
+                    });
+                  },
+                ),
+              ],
+            ),
           ),
         ],
       ),
