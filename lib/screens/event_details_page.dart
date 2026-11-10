@@ -19,6 +19,7 @@ import 'package:tiketi_mkononi/screens/event_tickets_page.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tiketi_mkononi/screens/generate_cards_page.dart';
 import 'package:tiketi_mkononi/screens/qr_scanner_page.dart';
+import 'package:tiketi_mkononi/screens/save_the_date_page.dart';
 import 'package:tiketi_mkononi/screens/send_pledge_requests_page.dart';
 import 'package:tiketi_mkononi/screens/send_reminder_messages_page.dart';
 import 'package:tiketi_mkononi/screens/set_scanner_page.dart';
@@ -1452,6 +1453,30 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                                     ),
                                   ),
                                 ),
+                                if ((userId == event.userId) && (event.status == "active")  && (role == 'admin') && (event.category.toUpperCase() == "WEDDING"))
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                                  child: TextButton(
+                                    style: TextButton.styleFrom(
+                                      padding: EdgeInsets.zero,
+                                      minimumSize: Size.zero,
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    onPressed: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) => SaveTheDatePage(event: event),
+                                        ),
+                                      );
+                                    },
+                                    child: const Icon(
+                                      Icons.card_giftcard,
+                                      size: 18,
+                                      color: Colors.green
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -1739,7 +1764,7 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (context) => SendPledgeRequestsPage(event: event),
+                                  builder: (context) => SendPledgeRequestsPage(event: event), 
                                 ),
                               );
                             },
@@ -1747,6 +1772,23 @@ class _EventDetailsPageState extends State<EventDetailsPage> {
                               Icons.volunteer_activism,
                               size: 18,
                               color: Colors.red,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          TextButton(
+                            style: _compactBtnStyle,
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => SaveTheDatePage(event: event), 
+                                ),
+                              );
+                            },
+                            child: const Icon(
+                              Icons.card_giftcard,
+                              size: 18,
+                              color: Colors.green,
                             ),
                           ),
                           const SizedBox(width: 10),

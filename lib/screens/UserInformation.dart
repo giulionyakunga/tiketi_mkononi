@@ -263,7 +263,7 @@ class _UserInformationPageState extends State<UserInformationPage> with WidgetsB
         if( widget.user.role.toUpperCase().contains('TRANSPORTER'))
         _buildInfoRow(
           context: context,
-          label: 'Paid Receipt',
+          label: 'Paid Receipts',
           value: '${widget.user.paidSms}',
           icon: Icons.receipt_long,
         ),
@@ -460,7 +460,7 @@ class _UserInformationPageState extends State<UserInformationPage> with WidgetsB
                     letterSpacing: 0.5,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 1),
                 Row(
                   children: [
                     Expanded(

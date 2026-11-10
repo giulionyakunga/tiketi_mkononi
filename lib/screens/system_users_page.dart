@@ -189,6 +189,7 @@ class _SystemUsersPageState extends State<SystemUsersPage> {
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -227,54 +228,59 @@ class _SystemUsersPageState extends State<SystemUsersPage> {
             ), 
             const SizedBox(height: 2),
             Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  icon: Icon(Icons.phone, color: Colors.green[800]),
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(Icons.phone, color: Colors.green[800], size: 18),
                   onPressed: () => _launchPhoneCall(user.phoneNumber),
                 ),
                 TextButton(
-                  onPressed: () => _launchPhoneCall(user.phoneNumber),                  
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () => _launchPhoneCall(user.phoneNumber),
                   child: Text(user.phoneNumber),
-                )
+                ),
               ],
             ),
             Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  icon: Icon(Icons.email, color: Colors.blue[800]),
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(Icons.email, color: Colors.blue[800], size: 18),
                   onPressed: () => _launchEmailApp(
                     recipient: user.email,
                     subject: 'Tiketi_Mkononi',
                     body: '',
                   ),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    visualDensity: VisualDensity.compact,
-                  ),
                 ),
                 TextButton(
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                   onPressed: () => _launchEmailApp(
                     recipient: user.email,
                     subject: 'Tiketi_Mkononi',
                     body: '',
                   ),
                   child: Text(user.email),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    visualDensity: VisualDensity.compact,
-                  ),
-                )
-
+                ),
               ],
             ),
             const SizedBox(height: 2),
