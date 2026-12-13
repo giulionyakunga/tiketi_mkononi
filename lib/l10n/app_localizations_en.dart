@@ -59,7 +59,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cargosYouAddWillAppearHere => 'Cargos you add will appear here';
 
   @override
+  String get busRoutesYouAddWillAppearHere =>
+      'Bus routes you add will appear here';
+
+  @override
   String get noCargosYet => 'No Cargos Yet';
+
+  @override
+  String get noBusRoutesYet => 'No Bus Routes Yet';
 
   @override
   String get sports => 'Sports';

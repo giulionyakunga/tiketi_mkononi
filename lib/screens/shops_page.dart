@@ -13,13 +13,15 @@ import '../env.dart';
 class ShopsPage extends StatefulWidget {
   final int userId;
   final String role;
+  final String token;
   final String userName;
   final String userPhoneNumber;
 
   const ShopsPage({
     super.key, 
     required this.userId, 
-    required this.role, 
+    required this.role,
+    required this.token,
     required this.userName, 
     required this.userPhoneNumber
   });
@@ -221,7 +223,8 @@ class _ShopsPageState extends State<ShopsPage> {
               shopLocation: shop.location,
               userName: widget.userName,
               userPhoneNumber: widget.userPhoneNumber, 
-              role: widget.role, 
+              role: widget.role,
+              token: widget.token,
               shop: shop, 
               shopId: shop.id, 
             ),
@@ -266,6 +269,7 @@ class _ShopsPageState extends State<ShopsPage> {
                   userName: widget.userName,
                   userPhoneNumber: widget.userPhoneNumber,
                   role: widget.role,
+                  token: widget.token,
                 ),
               ),
             );

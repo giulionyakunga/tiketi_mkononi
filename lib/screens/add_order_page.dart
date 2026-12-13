@@ -30,6 +30,7 @@ import 'package:pdf/pdf.dart';
 class AddOrderPage extends StatefulWidget {
   final int userId;
   final int shopId;
+  final String token;
   final String shopName;
   final String shopLocation;
   final String userName;
@@ -37,7 +38,7 @@ class AddOrderPage extends StatefulWidget {
   final bool isReplacableScreen;
   final int orderCount;
 
-  const AddOrderPage({super.key, required this.userId, required this.shopId, required this.shopName, required this.shopLocation, required this.userName, required this.userPhoneNumber, required this.isReplacableScreen, required this.orderCount});
+  const AddOrderPage({super.key, required this.userId, required this.shopId, required this.token, required this.shopName, required this.shopLocation, required this.userName, required this.userPhoneNumber, required this.isReplacableScreen, required this.orderCount});
 
   @override
   State<AddOrderPage> createState() => _AddOrderPageState();
@@ -127,7 +128,10 @@ class _AddOrderPageState extends State<AddOrderPage> {
       debugPrint('Fetching shop products from: ${uri.toString()}');
         
     try {
-      final response = await http.get(uri);
+      final response = await http.get(uri, headers: {
+        'Authorization': 'Bearer ${widget.token}', 
+        'Content-Type': 'application/json',
+      });
       if (response.statusCode == 200) {
         debugPrint("response.body : ${response.body}");
 
@@ -265,7 +269,10 @@ class _AddOrderPageState extends State<AddOrderPage> {
     : Uri.parse('${backend_url_with_fallback_ip}receipt_packages_new/$role'); // Use 
 
     try {
-      final response = await http.get(uri);
+      final response = await http.get(uri, headers: {
+        'Authorization': 'Bearer ${widget.token}',
+        'Content-Type': 'application/json',
+      });
       if (response.statusCode == 200) {
         debugPrint("response.body : ${response.body}");
 
@@ -340,7 +347,8 @@ class _AddOrderPageState extends State<AddOrderPage> {
   void _removeOrderItem(int index) {
     setState(() {
       _orderItems.removeAt(index);
-      _priceControllers.removeAt(index);
+      final removed = _priceControllers.removeAt(index);
+      WidgetsBinding.instance.addPostFrameCallback((_) => removed.dispose());
       _orderItemsVersion++; // Increment version
     });
   }
@@ -460,7 +468,10 @@ class _AddOrderPageState extends State<AddOrderPage> {
 
       final response = await http.post(
         uri,
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Authorization': 'Bearer ${widget.token}',
+          'Content-Type': 'application/json',
+        },
         body: jsonEncode(requestBody),
       );
 
@@ -481,6 +492,15 @@ class _AddOrderPageState extends State<AddOrderPage> {
           _customerPhoneNumberController.clear();
           _productNameController.clear();
           _orderItems.clear();
+
+          final oldPriceControllers = List<TextEditingController>.of(_priceControllers);
+          _priceControllers.clear();
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            for (final c in oldPriceControllers) {
+              c.dispose();
+            }
+          });
+
           _addOrderItem();
 
           dynamic jsonData = jsonDecode(response.body);
@@ -909,6 +929,7 @@ class _AddOrderPageState extends State<AddOrderPage> {
 
   Widget _buildOrderItemNameInputField(int index) {
     return Autocomplete<Product>(
+      key: ValueKey('product_name_${_orderItemsVersion}_$index'),
       displayStringForOption: (Product option) => '${option.brand} ${option.name}',
 
       initialValue: TextEditingValue(

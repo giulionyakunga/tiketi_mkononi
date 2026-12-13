@@ -6,7 +6,6 @@ import 'package:http/http.dart' as http;
 import 'package:tiketi_mkononi/env.dart';
 import 'package:tiketi_mkononi/models/shop.dart';
 import 'package:tiketi_mkononi/screens/add_order_page.dart';
-import 'package:tiketi_mkononi/screens/add_remote_order_page.dart';
 import 'package:tiketi_mkononi/screens/home_page.dart';
 import 'package:tiketi_mkononi/screens/order_page.dart';
 
@@ -103,36 +102,12 @@ class _OrderDetailsWrapperState extends State<OrderDetailsWrapper> {
     if (shop != null) {
       debugPrint("adding order ${widget.orderId}");
 
-      if (widget.orderId == 'add') {
-        debugPrint("adding order");
-
-        return AddRemoteOrderPage(
-          userId: 0,
-          shopId: shop!.id,
-          shopName: shop!.name,
-          shopLocation: shop!.location,
-          userName: '',
-          userPhoneNumber: '',
-          isReplacableScreen: true
-        );
-      }
-
       if (widget.orderId?.isNotEmpty ?? false) {
         return OrderPage(
           shop: shop!,
           orderId: widget.orderId!,
         );
       }
-
-      return AddRemoteOrderPage(
-        userId: 0,
-        shopId: shop!.id,
-        shopName: shop!.name,
-        shopLocation: shop!.location,
-        userName: '',
-        userPhoneNumber: '',
-        isReplacableScreen: true
-      );
     }
 
     return HomePage();

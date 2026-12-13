@@ -340,8 +340,8 @@ class _RequestsPageState extends State<RequestsPage> {
       body: _requests.isEmpty
           ? const Center(
               child: Text(
-                'No pending organizer requests',
-                style: TextStyle(fontSize: 18),
+                'No Pending Requests',
+                style: TextStyle(fontSize: 20),
               ),
             )
           : 

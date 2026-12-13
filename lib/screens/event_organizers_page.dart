@@ -6,7 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tiketi_mkononi/env.dart';
 import 'package:tiketi_mkononi/models/user_profile.dart';
-import 'package:tiketi_mkononi/screens/UserInformation.dart';
+import 'package:tiketi_mkononi/screens/user_information.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class EventOrganizersPage extends StatefulWidget {

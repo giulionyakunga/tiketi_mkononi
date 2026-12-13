@@ -35,6 +35,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   bool _isNewVerionAvailable = false;
   int userId = 0;
   String role = '';
+  String token = '';
   int companyId = 0;
   int officeId = 0;
   int shopId = 0;
@@ -96,6 +97,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       setState(() {
         userId = profile.id;
         role = profile.role;
+        token = profile.token;
         companyId = profile.companyId;
         officeId = profile.officeId;
         shopId = profile.shopId;
@@ -119,6 +121,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       setState(() {
         userId = profile.id;
         role = profile.role;
+        token = profile.token;
         companyId = profile.companyId;
         officeId = profile.officeId;
         shopId = profile.shopId;
@@ -771,11 +774,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         ),
         const SizedBox(height: 10),
         (!isWideScreen) ? CategoryGrid(
-          userId: userId, role: role, companyId: companyId, officeId: officeId, shopId: shopId, companyName: companyName, shopName: shopName, userName: userName, userPhoneNumber: userPhoneNumber, tin: tin, refreshMethod: _reloadUserProfile,
+          userId: userId, role: role, token: token, companyId: companyId, officeId: officeId, shopId: shopId, companyName: companyName, shopName: shopName, userName: userName, userPhoneNumber: userPhoneNumber, tin: tin, refreshMethod: _reloadUserProfile,
         ) :
         CategoryGrid2(
           events: filteredEvents,
-          userId: userId, role: role, companyId: companyId, officeId: officeId, shopId: shopId, companyName: companyName, shopName: shopName, userName: userName, userPhoneNumber: userPhoneNumber, tin: tin, refreshMethod: _reloadUserProfile,
+          userId: userId, role: role, token: token, companyId: companyId, officeId: officeId, shopId: shopId, companyName: companyName, shopName: shopName, userName: userName, userPhoneNumber: userPhoneNumber, tin: tin, refreshMethod: _reloadUserProfile,
           // isWideScreen: isWideScreen,
         ),
       ],

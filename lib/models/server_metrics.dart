@@ -6,6 +6,8 @@ class ServerMetrics {
   final int lastMonthyTotalTransactions;
   final String avgRequestDurationMs;
   final int errorCount;
+  final RAMUsage ramUsage;
+  final StorageUsage storageUsage;
   final MemoryUsage memoryUsageMB;
   final CpuLoad cpuLoadAvg;
   final String uptimeSeconds;
@@ -21,6 +23,8 @@ class ServerMetrics {
     required this.lastMonthyTotalTransactions,
     required this.avgRequestDurationMs,
     required this.errorCount,
+    required this.ramUsage,
+    required this.storageUsage,
     required this.memoryUsageMB,
     required this.cpuLoadAvg,
     required this.uptimeSeconds,
@@ -38,12 +42,81 @@ class ServerMetrics {
       lastMonthyTotalTransactions: json['last_monthy_total_transactions'] ?? 0,
       avgRequestDurationMs: json['avgRequestDurationMs'],
       errorCount: json['errorCount'] ?? 0,
+      ramUsage: RAMUsage.fromJson(json['ram']),
+      storageUsage: StorageUsage.fromJson(json['storage']),
       memoryUsageMB: MemoryUsage.fromJson(json['memoryUsageMB']),
       cpuLoadAvg: CpuLoad.fromJson(json['cpuLoadAvg']),
       uptimeSeconds: json['uptimeSeconds'],
       dnsResolution: json['dns_resolution'] ?? true,
       smsBalance: json['sms_balance'] ?? 0,
       smsBalance2: json['sms_balance_2'].toString(),
+    );
+  }
+}
+
+class RAMUsage {
+  final double totalMB;
+  final double totalGB;
+  final double usedMB;
+  final double usedGB;
+  final double freeMB;
+  final double freeGB;
+  final double usedPercent;
+  final double freePercent;
+
+  RAMUsage({
+    required this.totalMB,
+    required this.totalGB,
+    required this.usedMB,
+    required this.usedGB,
+    required this.freeMB,
+    required this.freeGB,
+    required this.usedPercent,
+    required this.freePercent,
+  });
+
+  factory RAMUsage.fromJson(Map<String, dynamic> json) {
+    return RAMUsage(
+      totalMB: json['totalMB']?.toDouble() ?? 0.0,
+      totalGB: json['totalGB']?.toDouble() ?? 0.0,
+      usedMB: json['usedMB']?.toDouble() ?? 0.0,
+      usedGB: json['usedGB']?.toDouble() ?? 0.0,
+      freeMB: json['freeMB']?.toDouble() ?? 0.0,
+      freeGB: json['freeGB']?.toDouble() ?? 0.0,
+      usedPercent: json['usedPercent']?.toDouble() ?? 0.0,
+      freePercent: json['freePercent']?.toDouble() ?? 0.0,
+    );
+  }
+}
+
+class StorageUsage {
+  final String path;
+  final double totalGB;
+  final double usedGB;
+  final double freeGB;
+  final double availableGB;
+  final double usedPercent;
+  final double freePercent;
+
+  StorageUsage({
+    required this.path,
+    required this.totalGB,
+    required this.usedGB,
+    required this.freeGB,
+    required this.availableGB,
+    required this.usedPercent,
+    required this.freePercent,
+  });
+
+  factory StorageUsage.fromJson(Map<String, dynamic> json) {
+    return StorageUsage(
+      path: json['path'].toString(),
+      totalGB: json['totalGB']?.toDouble() ?? 0.0,
+      usedGB: json['usedGB']?.toDouble() ?? 0.0,
+      freeGB: json['freeGB']?.toDouble() ?? 0.0,
+      availableGB: json['availableGB']?.toDouble() ?? 0.0,
+      usedPercent: json['usedPercent']?.toDouble() ?? 0.0,
+      freePercent: json['freePercent']?.toDouble() ?? 0.0,
     );
   }
 }
@@ -60,12 +133,12 @@ class MemoryUsage {
   });
 
   factory MemoryUsage.fromJson(Map<String, dynamic> json) {
-  return MemoryUsage(
-    rss: json['rss'].toString(),
-    heapUsed: json['heapUsed'].toString(),
-    heapTotal: json['heapTotal'].toString(),
-  );
-}
+    return MemoryUsage(
+      rss: json['rss'].toString(),
+      heapUsed: json['heapUsed'].toString(),
+      heapTotal: json['heapTotal'].toString(),
+    );
+  }
 }
 
 class CpuLoad {

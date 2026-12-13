@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:tiketi_mkononi/env.dart';
 import 'package:tiketi_mkononi/models/user_profile.dart';
-import 'package:tiketi_mkononi/screens/UserInformation.dart';
+import 'package:tiketi_mkononi/screens/user_information.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class SystemUsersPage extends StatefulWidget {
@@ -291,14 +291,14 @@ class _SystemUsersPageState extends State<SystemUsersPage> {
                   icon: const Icon(Icons.info, size: 14),
                   label: const Text(
                     'More',
-                    style: TextStyle(fontSize: 10),
+                    style: TextStyle(fontSize: 11),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.green,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 6,
-                      vertical: 2,
+                      vertical: 12,
                     ),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,

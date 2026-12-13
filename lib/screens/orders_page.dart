@@ -34,9 +34,10 @@ class OrdersPage extends StatefulWidget {
   final String userName;
   final String userPhoneNumber;
   final String role;
+  final String token;
   final Shop shop;
 
-  const OrdersPage({super.key, required this.userId, required this.shopId, required this.shopName, required this.shopLocation, required this.userName, required this.userPhoneNumber, required this.role, required this.shop});
+  const OrdersPage({super.key, required this.userId, required this.shopId, required this.shopName, required this.shopLocation, required this.userName, required this.userPhoneNumber, required this.role, required this.token, required this.shop});
 
   @override
   State<OrdersPage> createState() => _OrdersPageState();
@@ -583,6 +584,7 @@ class _OrdersPageState extends State<OrdersPage> {
               userName: widget.userName,
               userPhoneNumber: widget.userPhoneNumber,
               isReplacableScreen: true,
+              token: widget.token,
               shopId: widget.shopId, 
               orderCount: _orders.length,
             ),

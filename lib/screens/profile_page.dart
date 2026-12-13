@@ -31,6 +31,7 @@ import 'package:tiketi_mkononi/screens/requests_page.dart';
 import 'package:tiketi_mkononi/screens/shops_page.dart';
 import 'package:tiketi_mkononi/screens/system_users_page.dart';
 import 'package:tiketi_mkononi/screens/upload_pdf_file_to_print_page.dart';
+import 'package:tiketi_mkononi/screens/user_analytics_page.dart';
 import 'package:tiketi_mkononi/services/storage_service.dart';
 import 'package:http/http.dart' as http;
 
@@ -85,6 +86,7 @@ class _ProfilePageState extends State<ProfilePage> with WidgetsBindingObserver {
         shopId = profile.shopId;
         shopName = profile.shopName;
         role = profile.role;
+        tin = profile.tin;
         paidSms = profile.paidSms;
         _firstNameController.text = profile.firstName;
         _lastNameController.text = profile.lastName;
@@ -117,7 +119,6 @@ class _ProfilePageState extends State<ProfilePage> with WidgetsBindingObserver {
           shopName = responseData['shop_name'] ?? '';
           userName = responseData['first_name'];
           userPhoneNumber = '${responseData['phone_number']}';
-          tin = '${responseData['tin']}';
         });
         var profile = _storageService.getUserProfile();
         profile!.role =  responseData['role'];
@@ -760,7 +761,7 @@ class _ProfilePageState extends State<ProfilePage> with WidgetsBindingObserver {
             await Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => ShopsPage(userId: userId, role: role, userName: userName, userPhoneNumber: userPhoneNumber),
+                builder: (context) => ShopsPage(userId: userId, role: role, token: token, userName: userName, userPhoneNumber: userPhoneNumber),
               ),
             );
           } else {
@@ -801,14 +802,14 @@ class _ProfilePageState extends State<ProfilePage> with WidgetsBindingObserver {
             await Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => OfficesPage(userId: userId, companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, role: role, tin: tin,),
+                builder: (context) => OfficesPage(userId: userId, companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, role: role, tin: tin, token: token),
               ),
             );
           } else if (role == 'transport_office_attendant') {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => FindBusRoutesPage(userId: userId, officeId: officeId, companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, role: role),
+                builder: (context) => FindBusRoutesPage(userId: userId, officeId: officeId, companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, role: role, token: token, tin: tin),
               ),
             );
           } else {
@@ -971,7 +972,7 @@ class _ProfilePageState extends State<ProfilePage> with WidgetsBindingObserver {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => ShopsPage(userId: userId, role: role, userName: userName, userPhoneNumber: userPhoneNumber),
+                builder: (context) => ShopsPage(userId: userId, role: role, token: token, userName: userName, userPhoneNumber: userPhoneNumber),
               ),
             );
           },
@@ -988,7 +989,7 @@ class _ProfilePageState extends State<ProfilePage> with WidgetsBindingObserver {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => OfficesPage(userId: userId, companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, role: role, tin: tin),
+                builder: (context) => OfficesPage(userId: userId, companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, role: role, tin: tin, token: token),
               ),
             );
           },
@@ -1025,7 +1026,7 @@ class _ProfilePageState extends State<ProfilePage> with WidgetsBindingObserver {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => OfficesPage(userId: userId, companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, role: role, tin: tin,),
+                builder: (context) => OfficesPage(userId: userId, companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, role: role, tin: tin, token: token),
               ),
             );
           },
@@ -1042,7 +1043,7 @@ class _ProfilePageState extends State<ProfilePage> with WidgetsBindingObserver {
             Navigator.push(
               context,
               MaterialPageRoute(
-                    builder: (context) => FindBusRoutesPage(userId: userId, officeId: officeId, companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, role: role),
+                    builder: (context) => FindBusRoutesPage(userId: userId, officeId: officeId, companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, role: role, tin: tin, token: token),
               ),
             );
           },
@@ -1115,6 +1116,23 @@ class _ProfilePageState extends State<ProfilePage> with WidgetsBindingObserver {
               context,
               MaterialPageRoute(
                 builder: (context) => SystemUsersPage(userId: userId, token: token),
+              ),
+            );
+          },
+        ),
+
+        if(role == "admin")
+        _buildActionTile(
+          context,
+          icon: Icons.analytics,
+          iconColor:Colors.green[800]!,
+          title: 'System User Analytics',
+          onTap: () {
+            Navigator.pop(context);
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => UserAnalyticsPage(userId: userId, token: token),
               ),
             );
           },

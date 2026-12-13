@@ -1,5 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tiketi_mkononi/env.dart';
 import 'package:tiketi_mkononi/models/user_profile.dart';
 import 'package:tiketi_mkononi/services/storage_service.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -17,6 +22,8 @@ class UserInformationPage extends StatefulWidget {
 class _UserInformationPageState extends State<UserInformationPage> with WidgetsBindingObserver {
   int userId = 0;
   String role = "";
+  String token = "";
+
   late final StorageService _storageService;
 
     @override
@@ -37,6 +44,7 @@ class _UserInformationPageState extends State<UserInformationPage> with WidgetsB
       setState(() {
         userId = profile.id;
         role = profile.role;
+        token = profile.token;
       });
     }
   }
@@ -260,14 +268,15 @@ class _UserInformationPageState extends State<UserInformationPage> with WidgetsB
           icon: Icons.work_outline,
           valueColor: _getRoleColor(),
         ),
-        if( widget.user.role.toUpperCase().contains('TRANSPORTER'))
+        if(widget.user.role.toUpperCase().contains('TRANSPORTER') || widget.user.role.toUpperCase().contains('ATTENDANT') || widget.user.role.toUpperCase().contains('ORGANIZER'))
         _buildInfoRow(
           context: context,
           label: 'Paid Receipts',
           value: '${widget.user.paidSms}',
           icon: Icons.receipt_long,
+          clickable: true,
+          onClick: () => _showEditPaidSmsDialog(context)
         ),
-
       ],
     );
   }
@@ -336,14 +345,14 @@ class _UserInformationPageState extends State<UserInformationPage> with WidgetsB
         _buildInfoRow(
           context: context,
           label: 'Created',
-          value: widget.user.createdAt!.toIso8601String(),
+          value: DateFormat('EEE, d MMM y hh:mm a').format(widget.user.createdAt!.add(const Duration(hours: 3))),  
           icon: Icons.calendar_today_rounded,
           copyable: (role == "admin") ? true : false,
         ),
         _buildInfoRow(
           context: context,
           label: 'Updated',
-          value: widget.user.updatedAt!.toIso8601String(),
+          value: DateFormat('EEE, d MMM y H:mm a').format(widget.user.updatedAt!.add(const Duration(hours: 3))),
           icon: Icons.update,
         ),
       ],
@@ -423,6 +432,8 @@ class _UserInformationPageState extends State<UserInformationPage> with WidgetsB
     bool isEmail = false,
     bool isPhone = false,
     bool copyable = false,
+    bool clickable = false,
+    final Function? onClick,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -469,7 +480,9 @@ class _UserInformationPageState extends State<UserInformationPage> with WidgetsB
                             ? () {
                                 Clipboard.setData(ClipboardData(text: widget.user.password));
                               }
-                            : null,
+                            : clickable ? () {
+                                onClick!();
+                              } : null,
                         child: Text(
                           value,
                           style: TextStyle(
@@ -488,7 +501,8 @@ class _UserInformationPageState extends State<UserInformationPage> with WidgetsB
                           color: Colors.blue[600],
                         ),
                         onPressed: () {
-                          _launchEmailApp(context: context, recipient: widget.user.phoneNumber);
+                          Clipboard.setData(ClipboardData(text: widget.user.email));
+                          _launchEmailApp(context: context, recipient: widget.user.email);
                         },
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
@@ -528,7 +542,6 @@ class _UserInformationPageState extends State<UserInformationPage> with WidgetsB
       ),
     );
   }
-
   
   Future<void> _launchPhoneCall(BuildContext context, String phoneNumber) async {
     final Uri launchUri = Uri(
@@ -562,6 +575,113 @@ class _UserInformationPageState extends State<UserInformationPage> with WidgetsB
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Failed to launch email: $e')),
+      );
+    }
+  }
+
+  Future<void> _showEditPaidSmsDialog(BuildContext context) async {
+    final controller = TextEditingController(text: widget.user.paidSms.toString());
+    bool isSaving = false;
+
+    final String? newValue = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text('Edit Paid Receipts'),
+              content: TextField(
+                controller: controller,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Paid SMS',
+                  hintText: 'Enter new paid SMS value',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: isSaving ? null : () async {
+                    final value = controller.text.trim();
+                    if (value.isEmpty) return;
+
+                    setDialogState(() => isSaving = true);
+                    
+                    final Uri uri = Uri.parse('${backend_url}api/change_paid_sms/');
+
+                    try {
+                      final response = await http.post(
+                        uri,
+                        headers: {
+                          'Content-Type': 'application/json',
+                          'Authorization': 'Bearer ${token}',
+                        },
+                        body: jsonEncode({
+                          'paid_sms': int.tryParse(value) ?? value,
+                          'user_id': userId,
+                          'selected_user_id': widget.user.id 
+                        }),
+                      );
+
+                      if (response.statusCode == 200) {
+                        if (dialogContext.mounted) {
+                          Navigator.pop(dialogContext, value);
+
+                          final responseData = jsonDecode(response.body);
+                          String message = responseData['message'];
+
+                          ScaffoldMessenger.of(dialogContext).showSnackBar(
+                            SnackBar(
+                              content: Text('Success: ${message}'),
+                              backgroundColor: Colors.green,
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        }
+                      } else {
+                        if (dialogContext.mounted) {
+                          final responseData = jsonDecode(response.body);
+                          String message = responseData['message'];
+
+                          ScaffoldMessenger.of(dialogContext).showSnackBar(
+                            SnackBar(content: Text('Failed: ${message}')),
+                          );
+                        }
+                        setDialogState(() => isSaving = false);
+                      }
+                    } catch (e) {
+                      if (dialogContext.mounted) {
+                        ScaffoldMessenger.of(dialogContext).showSnackBar(
+                          SnackBar(content: Text('Error: $e')),
+                        );
+                      }
+                      setDialogState(() => isSaving = false);
+                    }
+                  },
+                  child: isSaving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Text('Save'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    controller.dispose();
+
+    if (newValue != null && mounted) {
+      // Update UI locally so you see new value without reload
+      setState(() {
+        widget.user.paidSms = int.tryParse(newValue) ?? widget.user.paidSms;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Paid SMS updated')),
       );
     }
   }

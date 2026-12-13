@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#009688">
+<title>Place Order</title>
+<style>
+:root{--teal:#009688;--t8:#00695c;--t1:#b2dfdb;--bg:#fef7ff;--card:#f7f2fa;--fill:#eee;--bd:#bdbdbd;--or:#ef6c00;--pu:#6750a4;--red:#b3261c;--ink:#1d1b20}
+*{box-sizing:border-box}
+body{margin:0;font-family:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+header{background:var(--teal);color:#fff;padding:10px 16px;position:sticky;top:0;z-index:5;box-shadow:0 2px 4px #0003}
+header b{display:block;font-size:17px}
+header span{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{max-width:540px;margin:0 auto;padding:16px 16px 40px}
+h1{display:none;font-size:28px;margin:0 0 16px}
+@media(min-width:769px){main{padding:16px 32px 40px}h1{display:block}}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.fld{position:relative;margin-top:8px;--lb:var(--bg)}
+.card{--lb:var(--card)}
+.box{position:relative}
+.box>svg{position:absolute;left:12px;top:12px;width:24px;height:24px;fill:#757575;pointer-events:none}
+input[type=text],input[type=tel],input:not([type]){width:100%;height:48px;font:inherit;font-size:16px;padding:0 12px;border:1px solid var(--bd);border-radius:8px;background:var(--fill);color:var(--ink);outline:none}
+.ic input{padding-left:48px}
+input:focus{border:2px solid var(--t8);padding-left:11px}.ic input:focus{padding-left:47px}
+input[readonly]{color:#616161}
+.fld label{position:absolute;left:10px;top:-8px;padding:0 4px;font-size:12px;background:var(--lb);color:#49454f;z-index:1;line-height:16px}
+.fld:focus-within label{color:var(--pu)}
+.bad input{border-color:var(--red)}.bad label,.bad .msg{color:var(--red)}
+.help{display:flex;justify-content:space-between;min-height:18px;padding:3px 12px 0;font-size:12px;color:#49454f}
+.nm{text-transform:uppercase}
+.sw input{position:absolute;opacity:0;width:52px;height:32px;margin:0}
+.sw i{display:block;width:52px;height:32px;border-radius:16px;border:2px solid #79747e;background:#e6e0e9;position:relative;transition:.15s}
+.sw i::after{content:"";position:absolute;left:6px;top:6px;width:16px;height:16px;border-radius:50%;background:#79747e;transition:.15s}
+.sw input:checked+i{background:var(--t8);border-color:var(--t8)}
+.sw input:checked+i::after{left:26px;background:#fff}
+.sw input:focus-visible+i{outline:2px solid var(--pu);outline-offset:2px}
+.badge{background:var(--t1);color:#00574b;font-size:11px;font-weight:500;padding:5px 10px;border-radius:20px}
+.card{background:var(--card);border-radius:12px;padding:12px;margin:8px 0;box-shadow:0 1px 4px #0003}
+.two{display:flex;gap:8px;margin-top:8px;align-items:flex-start}.two .fld{flex:1;margin:0}
+.qty{flex:1;height:44px;margin-top:2px;display:flex;border:2.5px solid var(--or);border-radius:8px;overflow:hidden}
+.qty button{flex:1;border:0;background:none;color:var(--or);font-size:22px;cursor:pointer}
+.qty button:disabled{color:#9e9e9e;cursor:default}
+.qty span{width:40px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;border-top:1px solid #ef6c004d;border-bottom:1px solid #ef6c004d}
+.del{border:0;background:none;padding:8px;margin:4px 0 -4px -8px;cursor:pointer;border-radius:50%}
+.del svg{width:24px;height:24px;fill:#e53935;display:block}
+.opts{position:absolute;left:0;right:0;top:52px;max-height:220px;overflow:auto;margin:0;padding:0;list-style:none;background:var(--card);border-radius:8px;box-shadow:0 3px 8px #0004;z-index:4}
+.opts li{padding:9px 16px;cursor:pointer;border-bottom:1px solid #0001}
+.opts li.on,.opts li:hover{background:#e8def8}
+.opts b{display:block;font-weight:400;font-size:14px}.opts small{color:#49454f}
+.add{display:flex;margin:8px auto 24px;align-items:center;gap:6px;border:0;background:none;color:var(--pu);font:inherit;font-size:15px;padding:10px 16px;cursor:pointer;border-radius:20px}
+.add:hover{background:#6750a41a}
+.go{width:100%;border:0;border-radius:20px;background:var(--t8);color:#fff;font:inherit;font-size:18px;padding:16px;cursor:pointer;box-shadow:0 1px 3px #0004;display:flex;justify-content:center;min-height:56px;align-items:center}
+.go:disabled{opacity:.6;cursor:default}
+@media(min-width:769px){.go{width:400px;margin:0 auto}}
+.spin{width:22px;height:22px;border:2.5px solid #fff8;border-top-color:#fff;border-radius:50%;animation:s .7s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:calc(100% - 32px);background:#322f35;color:#f5eff7;padding:12px 16px;border-radius:8px;font-size:14px;z-index:20;box-shadow:0 3px 8px #0005}
+dialog{border:0;border-radius:16px;padding:20px;max-width:340px;width:calc(100% - 48px);background:#fff}
+dialog::backdrop{background:#0006}
+dialog h3{margin:0 0 12px;display:flex;align-items:center;gap:8px;font-size:20px}
+dialog p{margin:0 0 16px;line-height:1.4}
+dialog button{float:right;border:0;background:none;color:var(--t8);font:inherit;font-weight:600;padding:8px 12px;cursor:pointer}
+#state{text-align:center;padding:64px 16px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><b id="ttl">Place Order</b><span id="sub">&nbsp;</span></header>
+<main>
+  <div id="state">…</div>
+  <form id="f" hidden novalidate>
+    <h1 id="h1"></h1>
+    <div class="row"><b id="lPay" style="font-size:16px"></b>
+      <div class="row"><span id="payTxt" style="font-size:14px"></span>
+      <label class="sw"><input type="checkbox" id="paid"><i></i></label></div></div>
+    <div class="fld ic" data-k="cn"><label id="lName"></label>
+      <div class="box"><svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+      <input id="cn" maxlength="100" autocomplete="name" enterkeyhint="next"></div>
+      <div class="help"><span class="msg"></span><span id="c1">0/100</span></div></div>
+    <div class="fld ic" data-k="cp"><label id="lPhone"></label>
+      <div class="box"><svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+      <input id="cp" type="tel" inputmode="tel" maxlength="15" autocomplete="tel" enterkeyhint="next"></div>
+      <div class="help"><span class="msg"></span><span id="c2">0/15</span></div></div>
+    <div class="row" style="margin-top:12px"><b id="lItems" style="font-size:16px"></b><span class="badge" id="tot"></span></div>
+    <div id="items"></div>
+    <button type="button" class="add" id="add"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg><span id="lAdd"></span></button>
+    <button class="go" id="go" type="submit"></button>
+  </form>
+</main>
+<dialog id="dlg"><h3 id="dt"></h3><p id="dm"></p><button id="dok" type="button">OK</button></dialog>
+<script>
+/* ---------- config ---------- */
+const API = 'https://tiketimkononi.telabs.co.tz/api';   // same as backend_url + "api"
+const FALLBACK_API = '';                                 // optional: backend_url_with_fallback_ip, tried if API is unreachable
+const PRICE_EDITABLE = false;                            // public customers can't change prices (userId == 0 in the app)
+
+/* ---------- text (sw default, add ?lang=en for English) ---------- */
+const L = {
+ sw:{placeOrder:'Place Order',items:'Order Items',add:'Add Item',prod:'Jina la bidhaa',price:'Price',pay:'Hali ya malipo',paid:'Imelipwa',notPaid:'Haijalipwa',name:'Jina lako',phone:'Namba yako ya simu',
+  eName:'Tafadhali weka jina lako',ePhone:'Tafadhali weka namba ya simu',eProd:'Tafadhali weka jina la bidhaa',ePrice:'Bei ya bidhaa lazima iwe zaidi ya 0',eLen:'Jina la bidhaa lisizidi herufi 100',eDup:'Majina ya bidhaa lazima yatofautiane',
+  dup:n=>`Umeshachagua ${n} tayari`,ok:'Imefanikiwa',sent:'Oda yako imetumwa kwa mafanikio!',noPkg:'Duka hili haliwezi kupokea oda kwa sasa. Tafadhali wasiliana na duka.',
+  cT:'Hitilafu ya mtandao',cM:'Imeshindwa kuunganisha na seva. Tafadhali angalia intaneti yako.',fail:'Ombi limeshindwa: ',big:'Ombi limeshindwa: Picha ni kubwa mno',nf:'Duka halipatikani',del:'Ondoa'},
+ en:{placeOrder:'Place Order',items:'Order Items',add:'Add Item',prod:'Product name',price:'Price',pay:'Payment status',paid:'Paid',notPaid:'Not paid',name:'Your name',phone:'Your phone number',
+  eName:'Please enter your name',ePhone:'Please enter your phone number',eProd:'Please enter a product name',ePrice:'Item price must be greater than 0',eLen:'Item names must be 100 characters or less',eDup:'Item names must be different',
+  dup:n=>`You have already selected ${n}`,ok:'Success',sent:'Your order was sent successfully!',noPkg:"This shop can't accept orders right now. Please contact the shop.",
+  cT:'Connection error',cM:'Could not connect to the server. Please check your internet connection.',fail:'Request failed: ',big:'Request failed: Image is too large',nf:'Shop not found',del:'Remove'}
+};
+const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'sw';
+const T = L[lang]; document.documentElement.lang = lang;
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const fmt0 = n => Math.round(n).toLocaleString('en-US');
+const fmt2 = n => n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const m = location.pathname.match(/order\/(\d+)/);
+const shopId = m ? +m[1] : +new URLSearchParams(location.search).get('shop_id');
+let products = [], items = [], busy = false;
+const newItem = () => ({name:'',price:0,qty:1});
+
+async function api(path, opt){
+  let err;
+  for (const b of [API].concat(FALLBACK_API ? [FALLBACK_API] : [])) {
+    try { return await fetch(b + path, opt); } catch (e) { err = e; }
+  }
+  throw err;
+}
+let tt;
+function toast(msg){
+  document.querySelectorAll('.toast').forEach(e => e.remove());
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.append(t);
+  clearTimeout(tt); tt = setTimeout(() => t.remove(), 3500);
+}
+function dialog(title, msg, ok){
+  $('dt').innerHTML = (ok ? '<svg width="28" height="28" viewBox="0 0 24 24" fill="#2e7d32"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>' : '') ;
+  $('dt').append(document.createTextNode(title)); $('dm').textContent = msg; $('dlg').showModal();
+}
+$('dok').onclick = () => $('dlg').close();
+
+function err(fld, msg){            // inline (Flutter "validator") error on a .fld wrapper
+  fld.classList.toggle('bad', !!msg); fld.querySelector('.msg').textContent = msg || '';
+}
+function total(){ return items.reduce((s,i) => s + i.price * i.qty, 0); }
+function sync(){ $('tot').textContent = 'TZS' + fmt2(total()); }
+
+/* ---------- order item row ---------- */
+function row(it){
+  const el = document.createElement('div'); el.className = 'card';
+  el.innerHTML = `
+   <div class="fld ic"><label>${T.prod}</label>
+    <div class="box"><svg viewBox="0 0 24 24"><path d="M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-1-2-2-2zm-5 12H9v-2h6v2zm5-7H4V4h16v3z"/></svg>
+    <input class="nm" autocomplete="off" autocapitalize="characters" enterkeyhint="done"><ul class="opts" hidden></ul></div>
+    <div class="help"><span class="msg"></span></div></div>
+   <div class="two"><div class="fld"><label>${T.price}</label><input class="pr" inputmode="numeric" ${PRICE_EDITABLE ? '' : 'readonly tabindex="-1"'}></div>
+    <div class="qty"><button type="button" class="mn">−</button><span>1</span><button type="button" class="pl">+</button></div></div>
+   <button type="button" class="del" title="${T.del}"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>`;
+  const nm = el.querySelector('.nm'), pr = el.querySelector('.pr'), ul = el.querySelector('.opts'),
+        q = el.querySelector('.qty span'), mn = el.querySelector('.mn'), fld = nm.closest('.fld');
+  let list = [], act = -1;
+  nm.value = it.name; pr.value = it.price ? Math.round(it.price) : '0';
+  const paint = () => { q.textContent = it.qty; mn.disabled = it.qty <= 1; sync(); };
+  const lbl = p => `${p.brand} ${p.name}`.trim();
+
+  function open(){
+    const s = nm.value.trim().toLowerCase();
+    list = products.filter(p => !s || lbl(p).toLowerCase().includes(s));
+    ul.innerHTML = ''; act = -1;
+    list.forEach(p => {
+      const li = document.createElement('li'); li.innerHTML = '<b></b><small></small>';
+      li.firstChild.textContent = `${p.brand} ${p.name} ${p.unit}`.replace(/\s+/g,' ').trim();
+      li.lastChild.textContent = 'TSH ' + fmt0(p.price);
+      li.onmousedown = e => e.preventDefault();   // keep the input focused so the list doesn't close
+      li.onclick = () => pick(p);
+      ul.append(li);
+    });
+    ul.hidden = !list.length;
+  }
+  function pick(p){
+    if (items.some(o => o !== it && o.name.trim() === p.name.trim())) { toast(T.dup(p.name)); return; }
+    it.name = p.name; it.price = p.price; nm.value = lbl(p); pr.value = Math.round(p.price);
+    err(fld); ul.hidden = true; nm.blur(); sync();
+  }
+  nm.oninput = () => {
+    const v = nm.value.trim().toLowerCase(), hit = products.find(p => p.name.toLowerCase() === v);
+    if (hit) { it.name = hit.name; it.price = hit.price; pr.value = Math.round(hit.price); } else it.name = nm.value.toUpperCase();
+    err(fld); open(); sync();
+  };
+  nm.onfocus = open; nm.onblur = () => ul.hidden = true;
+  nm.onkeydown = e => {
+    const k = e.key, lis = ul.children;
+    if (k === 'ArrowDown' || k === 'ArrowUp') {
+      e.preventDefault(); if (ul.hidden) open(); if (!lis.length) return;
+      act = (act + (k === 'ArrowDown' ? 1 : -1) + lis.length) % lis.length;
+      [...lis].forEach((li,i) => li.classList.toggle('on', i === act)); lis[act].scrollIntoView({block:'nearest'});
+    } else if (k === 'Enter') { e.preventDefault(); act >= 0 && !ul.hidden ? pick(list[act]) : nm.blur(); }
+    else if (k === 'Escape') ul.hidden = true;
+  };
+  pr.oninput = () => { it.price = parseFloat(pr.value) || 0; sync(); };
+  mn.onclick = () => { if (it.qty > 1) { it.qty--; paint(); } };
+  el.querySelector('.pl').onclick = () => { it.qty++; paint(); };
+  el.querySelector('.del').onclick = () => { items.splice(items.indexOf(it), 1); render(); };
+  el._fld = fld; paint(); return el;
+}
+function render(){
+  const box = $('items'); box.innerHTML = '';
+  items.forEach(it => { const el = row(it); if (items.length < 2) el.querySelector('.del').hidden = true; box.append(el); });
+  sync();
+}
+
+/* ---------- validation (same order as the app: form fields first, then item rules) ---------- */
+function validate(){
+  let first = null; const bad = f => first = first || f;
+  const cn = $('cn').value.trim(), cp = $('cp').value.trim();
+  const fN = $('cn').closest('.fld'), fP = $('cp').closest('.fld');
+  err(fN, !cn ? T.eName : ''); if (!cn) bad(fN);
+  err(fP, !cp ? T.ePhone : ''); if (!cp) bad(fP);
+  [...$('items').children].forEach((el,i) => {
+    const empty = !items[i].name.trim(); err(el._fld, empty ? T.eProd : ''); if (empty) bad(el._fld);
+  });
+  if (first) { first.scrollIntoView({behavior:'smooth',block:'center'}); first.querySelector('input').focus({preventScroll:true}); return false; }
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (it.price <= 0) return toast(T.ePrice), false;
+    if (it.qty <= 0) return toast(T.ePrice), false;
+    if (it.name.length > 100) return toast(T.eLen), false;
+    for (let j = i + 1; j < items.length; j++) if (it.name.trim() === items[j].name.trim()) return toast(T.eDup), false;
+  }
+  return true;
+}
+
+/* ---------- submit ---------- */
+function setBusy(b){
+  busy = b; $('go').disabled = b;
+  $('go').innerHTML = b ? '<div class="spin"></div>' : T.placeOrder;
+}
+async function submit(e){
+  e.preventDefault();
+  if (busy || !validate()) return;
+  const d = new Date();
+  const body = {
+    user_id: 0, shop_id: shopId,
+    customer_name: $('cn').value.trim(), customer_phone_number: $('cp').value.trim(),
+    date: `${d.getDate()}-${d.getMonth() + 1}-${d.getFullYear()}`,          // d-M-yyyy
+    payment_status: $('paid').checked,
+    order_items: items.map(i => ({name:i.name.trim(), price:i.price, quantity:i.qty})),
+    total_price: total(), issued_by: '', issuer_phone_number: ''
+  };
+  setBusy(true);
+  try {
+    const r = await api('/place_remote_order', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    if (r.redirected || r.status === 302) return dialog(T.cT, T.cM);
+    if (r.status === 200) {
+      const j = await r.json(), msg = (j.message || '').trim();
+      if (msg === 'Order sent successfully!') {
+        $('cn').value = $('cp').value = ''; $('c1').textContent = '0/100'; $('c2').textContent = '0/15';
+        items = [newItem()]; render(); dialog(T.ok, T.sent, true);
+      } else if (msg === 'Kifurushi chako kimeisha!') dialog(T.placeOrder, T.noPkg);   // shop's receipt package is used up
+      else toast(msg || T.fail + '200');
+    } else toast(r.status === 413 ? T.big : T.fail + r.status);
+  } catch (_) { dialog(T.cT, T.cM); }
+  finally { setBusy(false); }
+}
+
+/* ---------- init ---------- */
+(async function(){
+  $('h1').textContent = $('ttl').textContent = T.placeOrder;
+  $('lPay').textContent = T.pay; $('lName').textContent = T.name; $('lPhone').textContent = T.phone;
+  $('lItems').textContent = T.items; $('lAdd').textContent = T.add;
+  const pay = () => $('payTxt').textContent = $('paid').checked ? T.paid : T.notPaid;
+  $('paid').onchange = pay; pay(); setBusy(false);
+  $('cn').oninput = e => { $('c1').textContent = e.target.value.length + '/100'; err($('cn').closest('.fld')); };
+  $('cp').oninput = e => { $('c2').textContent = e.target.value.length + '/15'; err($('cp').closest('.fld')); };
+  $('add').onclick = () => { items.push(newItem()); render(); const n = $('items').lastChild; n.scrollIntoView({behavior:'smooth',block:'center'}); };
+  $('f').onsubmit = submit;
+
+  const fail = () => { $('state').textContent = T.nf; document.title = T.nf; };
+  if (!shopId) return fail();
+  const [s, p] = await Promise.allSettled([
+    api('/shop/' + shopId).then(r => r.ok ? r.json() : Promise.reject()),
+    api('/shop_products/' + shopId).then(r => r.ok ? r.json() : [])
+  ]);
+  if (s.status !== 'fulfilled' || !s.value || typeof s.value !== 'object' || Array.isArray(s.value)) return fail();
+  const shop = s.value;
+  $('sub').textContent = shop.location ? `${shop.name} - ${shop.location}` : shop.name;
+  document.title = `${T.placeOrder} · ${shop.name}`;
+  products = (p.status === 'fulfilled' && Array.isArray(p.value) ? p.value : []).map(x => ({
+    name: String(x.name || ''), brand: String(x.brand || ''), unit: String(x.unit || ''), price: Number(x.price) || 0
+  }));
+  items = [newItem()]; render();
+  $('state').hidden = true; $('f').hidden = false;
+})();
+</script>
+</body>
+</html>

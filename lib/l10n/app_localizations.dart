@@ -194,11 +194,23 @@ abstract class AppLocalizations {
   /// **'Cargos you add will appear here'**
   String get cargosYouAddWillAppearHere;
 
+  /// No description provided for @busRoutesYouAddWillAppearHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Bus routes you add will appear here'**
+  String get busRoutesYouAddWillAppearHere;
+
   /// No description provided for @noCargosYet.
   ///
   /// In en, this message translates to:
   /// **'No Cargos Yet'**
   String get noCargosYet;
+
+  /// No description provided for @noBusRoutesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No Bus Routes Yet'**
+  String get noBusRoutesYet;
 
   /// No description provided for @sports.
   ///

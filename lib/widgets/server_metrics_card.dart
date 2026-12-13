@@ -40,6 +40,10 @@ class ServerMetricsCard extends StatelessWidget {
                 ),
                 ActionChip(
                   backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 4,
+                    horizontal: 4,
+                  ),
                   onPressed: () async {
                     await refreshMethod();
                     formattedDate = DateFormat('MMM dd, yyyy - hh:mm a').format(
@@ -69,7 +73,7 @@ class ServerMetricsCard extends StatelessWidget {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               crossAxisCount: 2,
-              childAspectRatio: 1.5,
+              childAspectRatio: 2.8,
               crossAxisSpacing: 16,
               mainAxisSpacing: 16,
               children: [
@@ -127,21 +131,20 @@ class ServerMetricsCard extends StatelessWidget {
                 ),
                 _buildMetricItem(
                   context,
-                  'MT Tx',
+                  'TMTTx',
                   'TZS${NumberFormat('#,##0').format(serverMetrics.monthyTotalTransactions)}',
                   Icons.money,
                   isError: serverMetrics.dnsResolution ? false : true,
                 ),
                 _buildMetricItem(
                   context,
-                  'LMT Tx',
+                  'LMTTx',
                   'TZS${NumberFormat('#,##0').format(serverMetrics.lastMonthyTotalTransactions)}',
                   Icons.money,
                   isError: serverMetrics.dnsResolution ? false : true,
                 ),
               ],
             ),
-            const SizedBox(height: 16),
             
             // Memory Section
             _buildSectionHeader(context, 'Memory Usage (MB)'),
@@ -174,7 +177,7 @@ class ServerMetricsCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
             
             // CPU Section
             _buildSectionHeader(context, 'CPU Load Average'),
@@ -185,6 +188,74 @@ class ServerMetricsCard extends StatelessWidget {
                 _buildCpuLoadItem(context, '1 min', serverMetrics.cpuLoadAvg.m1),
                 _buildCpuLoadItem(context, '5 min', serverMetrics.cpuLoadAvg.m5),
                 _buildCpuLoadItem(context, '15 min', serverMetrics.cpuLoadAvg.m15),
+              ],
+            ),
+            const SizedBox(height: 8),
+            
+            // RAM Section
+            _buildSectionHeader(context, 'RAM Usage'),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildGeneralCircularMetric(
+                  context,
+                  'RAM Used',
+                  'GB',
+                  serverMetrics.ramUsage.usedGB,
+                  5.925,
+                ),
+
+                _buildGeneralCircularMetric(
+                  context,
+                  'RAM Used %',
+                  '%',
+                  serverMetrics.ramUsage.usedPercent,
+                  100,
+                ),
+
+                _buildServerMetricItem2(
+                  context,
+                  'Free RAM',
+                  'GB',
+                  serverMetrics.ramUsage.freeGB,
+                  serverMetrics.ramUsage.freePercent,
+                  Icons.memory,
+                )
+              ],
+            ),
+            const SizedBox(height: 8),
+
+            // Storage Section
+            _buildSectionHeader(context, 'Storage Usage'),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildGeneralCircularMetric(
+                  context,
+                  'Storage Used',
+                  'GB',
+                  serverMetrics.storageUsage.usedGB,
+                  386.43,
+                ),
+
+                _buildGeneralCircularMetric(
+                  context,
+                  'Storage Used %',
+                  '%',
+                  serverMetrics.storageUsage.usedPercent,
+                  100,
+                ),
+
+                _buildServerMetricItem2(
+                  context,
+                  'Free Storage',
+                  'GB',
+                  serverMetrics.storageUsage.freeGB,
+                  serverMetrics.storageUsage.freePercent,
+                  Icons.storage,
+                )
               ],
             ),
           ],
@@ -203,7 +274,7 @@ class ServerMetricsCard extends StatelessWidget {
     );
   }
 
-  Widget _buildMetricItem(
+  Widget _buildMetricItem( 
     BuildContext context,
     String title,
     String value,
@@ -215,9 +286,8 @@ class ServerMetricsCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.3),
       ),
-      padding:
-      const EdgeInsets.symmetric(
-        vertical: 12,
+      padding: const EdgeInsets.symmetric(
+        vertical: 6,
         horizontal: 8,
       ),
       child: Row(
@@ -326,6 +396,125 @@ class ServerMetricsCard extends StatelessWidget {
             fontWeight: FontWeight.bold,
             color: color,
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildServerMetricItem(BuildContext context, String title, String unit, double value, double maxValue, IconData icon) {
+    final color = value > (0.7 * maxValue)
+      ? Colors.red 
+      : value > (0.4 * maxValue)
+        ? Colors.orange 
+        : Colors.green;
+
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: color.withOpacity(0.2),
+          ),
+          child: Icon(
+            icon,
+            size: 24,
+            color: color,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          title,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        Text(
+          '${value.toStringAsFixed(2)}${unit}',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: color,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildServerMetricItem2(BuildContext context, String title, String unit, double value, double percentValue, IconData icon) {
+    final color = percentValue > 70.0
+      ? Colors.green 
+      : percentValue > 40.0
+        ? Colors.orange
+        : Colors.red;
+
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: color.withOpacity(0.2),
+          ),
+          child: Icon(
+            icon,
+            size: 24,
+            color: color,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '${value.toStringAsFixed(2)}${unit}',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: color,
+          ),
+        ),
+        Text(
+          title,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGeneralCircularMetric(
+    BuildContext context,
+    String title,
+    String unit,
+    double value,
+    double maxValue,
+  ) {
+
+    Color color = value > (0.7 * maxValue) ? Colors.red 
+    : value > (0.4 * maxValue) ? Colors.orange 
+    : Colors.green;
+
+    return Column(
+      children: [
+        SizedBox(
+          height: 50,
+          width: 50,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              CircularProgressIndicator(
+                value: value / maxValue, // Adjust denominator based on expected max
+                backgroundColor: color.withOpacity(0.2),
+                color: color,
+                strokeWidth: 6,
+              ),
+              Text(
+                '${value}${unit}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 11,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          title,
+          style: Theme.of(context).textTheme.bodySmall,
         ),
       ],
     );

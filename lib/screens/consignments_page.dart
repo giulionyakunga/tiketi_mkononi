@@ -909,7 +909,7 @@ class _ConsignmentsPageState extends State<ConsignmentsPage> {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                Icons.inbox,
+                Icons.inventory,
                 size: 80,
                 color: Colors.grey.shade400,
               ),

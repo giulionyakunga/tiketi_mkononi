@@ -21,9 +21,10 @@ class OfficesPage extends StatefulWidget {
   final String userName;
   final String userPhoneNumber;
   final String role;
+  final String token;
   final String tin;
 
-  OfficesPage({super.key, required this.userId, required this.companyId, required this.companyName, required this.userName, required this.userPhoneNumber, required this.role, required this.tin});
+  OfficesPage({super.key, required this.userId, required this.companyId, required this.companyName, required this.userName, required this.userPhoneNumber, required this.role, required this.token, required this.tin});
 
   @override
   State<OfficesPage> createState() => _OfficesPageState();
@@ -162,7 +163,7 @@ class _OfficesPageState extends State<OfficesPage> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => BusRoutesPage(userId: widget.userId, officeId: 0, officeName: '', companyId: widget.companyId, companyName: widget.companyName, userName: widget.userName, userPhoneNumber: widget.userPhoneNumber, role: widget.role),
+                    builder: (context) => BusRoutesPage(userId: widget.userId, officeId: 0, officeName: '', companyId: widget.companyId, companyName: widget.companyName, userName: widget.userName, userPhoneNumber: widget.userPhoneNumber, role: widget.role, tin: widget.tin, token: widget.token),
                   ),
                 );
               } else if (value == 'company_buses') {

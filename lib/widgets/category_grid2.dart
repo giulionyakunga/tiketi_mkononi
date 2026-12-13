@@ -17,6 +17,7 @@ class CategoryGrid2 extends StatelessWidget {
   final List<Event> events;
   final int userId;
   final String role;
+  final String token;
   final int companyId;
   final String companyName;
   final int officeId;
@@ -27,7 +28,7 @@ class CategoryGrid2 extends StatelessWidget {
   final String tin;
   final Function refreshMethod;
 
-  const CategoryGrid2({super.key, required this.events, required this.userId, required this.role, required this.companyId,  required this.officeId, this.shopId, required this.companyName, required this.shopName,  required this.userName, required this.userPhoneNumber, required this.tin, required this.refreshMethod});
+  const CategoryGrid2({super.key, required this.events, required this.userId, required this.role, required this.companyId,  required this.officeId, this.shopId, required this.companyName, required this.shopName,  required this.userName, required this.userPhoneNumber, required this.tin, required this.token, required this.refreshMethod});
 
 
   void _showCargoDialog(BuildContext context) {
@@ -182,7 +183,7 @@ class CategoryGrid2 extends StatelessWidget {
                       await Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => OfficesPage(userId: userId, companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, role: role, tin: tin),
+                          builder: (context) => OfficesPage(userId: userId, companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, role: role, tin: tin, token: token),
                         ),
                       );
 
@@ -202,7 +203,7 @@ class CategoryGrid2 extends StatelessWidget {
                           context,
                           MaterialPageRoute(
                             // builder: (context) => OfficesPage(userId: userId, companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, tin: tin, role: role),
-                            builder: (context) => BusRoutesPage(userId: userId, officeId: 0, officeName: '', companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, role: role),
+                            builder: (context) => BusRoutesPage(userId: userId, officeId: 0, officeName: '', companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, role: role, tin: tin, token: token),
                           ),
                         );
 
@@ -211,7 +212,7 @@ class CategoryGrid2 extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => FindBusRoutesPage(userId: userId, officeId: officeId, companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, role: role),
+                            builder: (context) => FindBusRoutesPage(userId: userId, officeId: officeId, companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, role: role, tin: tin, token: token),
                           ),
                         );
                       }
@@ -224,6 +225,7 @@ class CategoryGrid2 extends StatelessWidget {
                             MaterialPageRoute(
                               builder: (context) => AddOrderPage(
                                 userId: userId,
+                                token: token,
                                 shopId: shopId!,
                                 shopName: shopName,
                                 shopLocation: '',
@@ -239,7 +241,7 @@ class CategoryGrid2 extends StatelessWidget {
                       await Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => ShopsPage(userId: userId, role: role, userName: userName, userPhoneNumber: userPhoneNumber),
+                          builder: (context) => ShopsPage(userId: userId, role: role, token: token, userName: userName, userPhoneNumber: userPhoneNumber),
                         ),
                       );
 

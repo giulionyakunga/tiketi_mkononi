@@ -20,8 +20,10 @@ class BusRoutesPage extends StatefulWidget {
   final String userPhoneNumber;
   final int companyId;
   final String role;
+  final String tin;
+  final String token;
 
-  const BusRoutesPage({super.key, required this.userId, required this.officeId, required this.officeName, required this.companyId, required this.companyName, required this.userName, required this.userPhoneNumber, required this.role});
+  const BusRoutesPage({super.key, required this.userId, required this.officeId, required this.officeName, required this.companyId, required this.companyName, required this.userName, required this.userPhoneNumber, required this.role, required this.tin, required this.token});
 
   @override
   State<BusRoutesPage> createState() => _BusRoutesPageState();
@@ -371,6 +373,41 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
               ),
             ),
 
+            if (!_isLoading && _busRoutes.isEmpty)
+            Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(30),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.bus_alert,
+                      size: 80,
+                      color: Colors.grey.shade400,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    AppLocalizations.of(context)!.noBusRoutesYet,
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.teal,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    AppLocalizations.of(context)!.busRoutesYouAddWillAppearHere,
+                    style: TextStyle(fontSize: 16, color: Colors.grey),
+                  ),
+                ],
+              ),
+            ),
+
             if (_busRoutes.isNotEmpty)
               _buildRoutesList(),
           ],
@@ -637,6 +674,7 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
       ).toList();
     }
 
+
     if (filteredBusRoutes.isEmpty) {
       return 
        Center(
@@ -688,9 +726,11 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
                     await Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => BusTicketsCheckoutPage(
+                        builder: (context) => BusTicketsCheckoutPage( 
                           userId: widget.userId,
                           role: widget.role,
+                          tin: widget.tin,
+                          token: widget.token,
                           companyId: widget.companyId,
                           companyName: widget.companyName,
                           busRoute: route,

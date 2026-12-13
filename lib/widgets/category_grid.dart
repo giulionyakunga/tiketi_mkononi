@@ -13,6 +13,7 @@ import 'package:tiketi_mkononi/screens/shops_page.dart';
 class CategoryGrid extends StatelessWidget {
   final int userId;
   final String role;
+  final String token;
   final int companyId;
   final int? shopId;
   final String shopName;
@@ -23,7 +24,7 @@ class CategoryGrid extends StatelessWidget {
   final String tin;
   final Function refreshMethod;
 
-  const CategoryGrid({super.key, required this.userId, required this.role, required this.companyId, this.shopId,  required this.officeId,  required this.companyName,  required this.shopName,  required this.userName, required this.userPhoneNumber, required this.tin, required this.refreshMethod});
+  const CategoryGrid({super.key, required this.userId, required this.role, required this.companyId, this.shopId,  required this.officeId,  required this.companyName,  required this.shopName,  required this.userName, required this.userPhoneNumber, required this.tin, required this.token, required this.refreshMethod});
   
   @override
   Widget build(BuildContext context) {
@@ -75,7 +76,7 @@ class CategoryGrid extends StatelessWidget {
                   await Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => OfficesPage(userId: userId, companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, tin: tin, role: role),
+                      builder: (context) => OfficesPage(userId: userId, companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, tin: tin, role: role, token: token),
                     ),
                   );
 
@@ -94,8 +95,7 @@ class CategoryGrid extends StatelessWidget {
                     await Navigator.push(
                       context,
                       MaterialPageRoute(
-                        // builder: (context) => OfficesPage(userId: userId, companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, tin: tin, role: role),
-                        builder: (context) => BusRoutesPage(userId: userId, officeId: 0, officeName: '', companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, role: role),
+                        builder: (context) => BusRoutesPage(userId: userId, officeId: 0, officeName: '', companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, role: role, tin: tin, token: token),
                       ),
                     );
 
@@ -104,7 +104,7 @@ class CategoryGrid extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => FindBusRoutesPage(userId: userId, officeId: officeId, companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, role: role),
+                        builder: (context) => FindBusRoutesPage(userId: userId, officeId: officeId, companyId: companyId, companyName: companyName, userName: userName, userPhoneNumber: userPhoneNumber, role: role, tin: tin, token: token),
                       ),
                     );
                   }
@@ -117,6 +117,7 @@ class CategoryGrid extends StatelessWidget {
                         MaterialPageRoute(
                           builder: (context) => AddOrderPage(
                             userId: userId,
+                            token: token,
                             shopId: shopId!,
                             shopName: shopName,
                             shopLocation: '',
@@ -132,7 +133,7 @@ class CategoryGrid extends StatelessWidget {
                   await Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => ShopsPage(userId: userId, role: role, userName: userName, userPhoneNumber: userPhoneNumber),
+                      builder: (context) => ShopsPage(userId: userId, role: role, token: token, userName: userName, userPhoneNumber: userPhoneNumber),
                     ),
                   );
 

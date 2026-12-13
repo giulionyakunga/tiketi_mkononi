@@ -54,6 +54,7 @@ class AddConsignmentPage extends StatefulWidget {
 class _AddConsignmentPageState extends State<AddConsignmentPage> {
   int userId = 0;
   String role = "";
+  String token = "";
   String officeName = '';
   List<String> officeNames = [];
   final _formKey = GlobalKey<FormState>();
@@ -118,6 +119,7 @@ class _AddConsignmentPageState extends State<AddConsignmentPage> {
       setState(() {
         userId = profile.id;
         role = profile.role;
+        token = profile.token;
       });
 
       if(profile.role == "user") {
@@ -256,7 +258,13 @@ class _AddConsignmentPageState extends State<AddConsignmentPage> {
     : Uri.parse('${backend_url_with_fallback_ip}receipt_packages_new/$role'); // Use IP
 
     try {
-      final response = await http.get(uri);
+      final response = await http.get(
+        uri,
+        headers: {
+          'Content-Type': 'application/json; charset=UTF-8',
+          'Authorization': 'Bearer ${token}', 
+        },
+      );
       if (response.statusCode == 200) {
         debugPrint("response.body : ${response.body}");
 
@@ -452,7 +460,10 @@ class _AddConsignmentPageState extends State<AddConsignmentPage> {
 
       final response = await http.post(
         uri,
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json; charset=UTF-8',
+          'Authorization': 'Bearer ${token}', 
+        },
         body: jsonEncode(requestBody),
       );
 

@@ -16,8 +16,10 @@ class FindBusRoutesPage extends StatefulWidget {
   final String userPhoneNumber;
   final int companyId;
   final String role;
+  final String tin;
+  final String token;
 
-  const FindBusRoutesPage({super.key, required this.userId, required this.officeId, required this.companyId, required this.companyName, required this.userName, required this.userPhoneNumber, required this.role});
+  const FindBusRoutesPage({super.key, required this.userId, required this.officeId, required this.companyId, required this.companyName, required this.userName, required this.userPhoneNumber, required this.role, required this.tin, required this.token});
 
   @override
   State<FindBusRoutesPage> createState() => _FindBusRoutesPageState();
@@ -368,7 +370,7 @@ class _FindBusRoutesPageState extends State<FindBusRoutesPage> {
                       ),
                     ),
                     trailing: const Icon(Icons.chevron_right, color: Colors.grey),
-                    onTap: (widget.officeId == 0) ? () => _showLocationPicker(context, isOrigin: true) : () => {}, 
+                    onTap: () => _showLocationPicker(context, isOrigin: true), 
                   ),
                   
                   const Padding(
@@ -459,7 +461,7 @@ class _FindBusRoutesPageState extends State<FindBusRoutesPage> {
     final TextEditingController searchController = TextEditingController();
     List<String> searchResults = [];
     
-    return showModalBottomSheet(
+    return showModalBottomSheet( 
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -511,10 +513,14 @@ class _FindBusRoutesPageState extends State<FindBusRoutesPage> {
                           searchResults = [];
                         } else {
                           searchResults = regions
-                              .where((region) => region
-                                  .toLowerCase()
-                                  .contains(value.toLowerCase()))
-                              .toList();
+                          .where((region) => region
+                          .toLowerCase()
+                          .contains(value.toLowerCase()))
+                          .toList();
+
+                          if(searchResults.isEmpty) {
+                            searchResults.add(value.toUpperCase());
+                          }
                         }
                       });
                     },
@@ -905,6 +911,8 @@ class _FindBusRoutesPageState extends State<FindBusRoutesPage> {
                         builder: (context) => BusTicketsCheckoutPage(
                           userId: widget.userId,
                           role: widget.role,
+                          tin: widget.tin,
+                          token: widget.token,
                           companyId: widget.companyId,
                           companyName: widget.companyName,
                           busRoute: route,

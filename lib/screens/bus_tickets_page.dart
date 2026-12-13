@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tiketi_mkononi/env.dart';
 import 'package:tiketi_mkononi/models/bus_ticket.dart';
 import 'package:tiketi_mkononi/models/bus_route.dart';
+import 'package:tiketi_mkononi/services/bus_ticket_service.dart';
 import 'package:tiketi_mkononi/services/storage_service.dart';
 import 'package:tiketi_mkononi/widgets/bus_ticket_card.dart';
 
@@ -91,89 +92,20 @@ class _BusTicketsPageState extends State<BusTicketsPage> with WidgetsBindingObse
   }
 
   /// Fetch tickets from backend based on bus route ID and cache them
-  Future<void> fetchTickets({bool useDNS = true}) async {
+  Future<void> fetchTickets() async {
     if (!_isAppActive) return; // Prevent fetching when app is inactive
 
-    setState(() {
-      _isLoading = true;
-    });
-
-    final Uri uri = useDNS 
-        ? Uri.parse('${backend_url}api/bus_route_tickets/${widget.userId}/${widget.busRoute.id}') 
-        : Uri.parse('${backend_url_with_fallback_ip}bus_route_tickets/${widget.userId}/${widget.busRoute.id}');
-
+    setState(() => _isLoading = true);
     try {
-
-      debugPrint(" >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> Fetching Tickets at body: ${uri}");
-
-      final response = await http.get(uri);
-
-      debugPrint(" >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> Response status: ${response.statusCode}");
-      debugPrint(" >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> Response body: ${response.body}");
-
-      if (response.statusCode == 200) {
-        List<dynamic> dataList = jsonDecode(response.body);
-        debugPrint(" >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> dataList length: ${dataList.length}");
-        
-        List<BusTicket> tickets = dataList.map((json) => BusTicket.fromJson(json)).toList();
-        debugPrint(" >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> tickets count: ${tickets.length}");
-
-        setState(() {
-          ticketsList = tickets;
-          _filterTicketsByStatus(tickets);
-          _isLoading = false;
-          _isReloading = false;
-        });
-
-        // Cache the data locally
-        SharedPreferences prefs = await SharedPreferences.getInstance();
-        await prefs.setString('cached_bus_tickets_${widget.busRoute.id}', jsonEncode(dataList));
-        
-        // Show success message if tickets found
-        if (tickets.isEmpty) {
-          _showSnackBar('No tickets found for this route');
-        } else {
-          _showSnackBar('Loaded ${tickets.length} tickets');
-        }
-      } else if (response.statusCode == 302) {
-        if (_isReloading) {
-          _handleHTTPRedirect();
-        }
-      } else {
-        throw Exception('Failed to load bus tickets: ${response.statusCode}');
-      }
-    } on SocketException catch (e) {
-      debugPrint('Network error occurred:');
-      debugPrint('- Exception type: ${e.runtimeType}');
-      debugPrint('- Message: ${e.message}');
-      
-      if (e.osError != null) {
-        debugPrint('  - Error number (errno): ${e.osError!.errorCode}');
-        debugPrint('  - OS message: ${e.osError!.message}');
-        debugPrint('  - errorCode: ${e.osError!.errorCode}');
-        debugPrint('  - useDNS: $useDNS');
-
-        // Retry with IP if DNS fails (errno = 7) and not already retrying
-        if ((e.osError!.errorCode == 11001 || e.osError!.errorCode == 7) && useDNS) {
-          debugPrint('DNS failed! Retrying with IP: ${backend_url_with_fallback_ip}...');
-          await fetchTickets(useDNS: false); // Recursive retry
-          return;
-        }
-      }
-
-      _handleSocketException(e);
-
+      final tickets = await BusTicketService.fetchTickets(widget.userId, widget.busRoute.id);
       setState(() {
-        _isReloading = false;
+        ticketsList = tickets;
+        _filterTicketsByStatus(tickets);
         _isLoading = false;
+        _isReloading = false;
       });
     } catch (e) {
-      debugPrint('An error occurred: $e');
-      _showSnackBar('An error occurred: $e');
-      setState(() {
-        _isLoading = false;
-        _isReloading = false;
-      });
+      setState(() => _isLoading = false);
     }
   }
 

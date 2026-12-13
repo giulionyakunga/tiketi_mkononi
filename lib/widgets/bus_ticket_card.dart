@@ -248,6 +248,9 @@ class BusTicketCard extends StatelessWidget {
 
     String formattedDate = DateFormat('EEE, d MMM y').format(ticket.createdAt);
     String formattedTime = DateFormat('hh:mm a').format(ticket.createdAt);
+    
+    final String busName = busRoute.bus?.name ?? 'Standard Bus';
+    final String plateNo = busRoute.bus!.registrationNumber;
 
     final String data = SimpleCodec.encode(jsonEncode({
       "tid": ticket.id,
@@ -474,7 +477,15 @@ class BusTicketCard extends StatelessWidget {
                 ),
               ),
 
-              pw.SizedBox(height: 8),
+              pw.SizedBox(height: 4),
+
+              // ── BUS ───────────────────────────────
+              sectionTitle('Bus Info'),
+              infoRow('Bus', busName, bold: true),
+              infoRow('Plate No', plateNo),
+              infoRow('Seat', ticket.seatNumber),
+              
+              dashedDivider(),
 
               // ── PASSENGER ───────────────────────────────
               sectionTitle('Passenger'),
@@ -488,9 +499,7 @@ class BusTicketCard extends StatelessWidget {
               ),
               infoRow('Status', ticket.status.toUpperCase(), bold: true),
 
-              pw.SizedBox(height: 4),
               dashedDivider(),
-              pw.SizedBox(height: 4),
 
               // ── ISSUED BY ───────────────────────────────
               sectionTitle('Issued By'),
@@ -498,7 +507,7 @@ class BusTicketCard extends StatelessWidget {
               infoRow('Phone', ticket.issuerPhoneNumber),
               infoRow('Issued On', '$formattedDate · $formattedTime'),
 
-              pw.SizedBox(height: 8),
+              pw.SizedBox(height: 4),
 
               // ── QR ──────────────────────────────────────
               pw.Center(
@@ -617,15 +626,16 @@ class BusTicketCard extends StatelessWidget {
               _buildDetailRow('Route', '${busRoute.from} → ${busRoute.to}'),
               const Divider(),
               _buildDetailRow('Bus', busRoute.bus?.name ?? 'Standard Bus'),
+              _buildDetailRow('Plate No:', busRoute.bus!.registrationNumber),
               _buildDetailRow('Departure Date', busRoute.departureDate),
               _buildDetailRow('Departure Time', busRoute.departureTime),
               _buildDetailRow('Arrival Date', busRoute.arrivalDate),
               _buildDetailRow('Arrival Time', busRoute.arrivalTime),
               const Divider(),
               _buildDetailRow('Seats', ticket.seatNumber),
-              _buildDetailRow('Passenger Name', ticket.passengerName),
+              _buildDetailRow('Passenger Name', ticket.passengerName), 
               _buildDetailRow('Phone Number', ticket.phoneNumber),
-              _buildDetailRow('Total Price', 'TSh ${NumberFormat('#,##0').format(busRoute.ticketPrice.toInt())}'),
+              _buildDetailRow('Total Price', 'TSh ${NumberFormat('#,##0').format(ticket.ticketPrice.toInt())}'),
               _buildDetailRow('Payment Method', ticket.paymentMethod),
               _buildDetailRow('Booking Date', DateFormat('MMM dd, yyyy - HH:mm').format(ticket.createdAt)),
               _buildDetailRow('Status', ticket.status), 
@@ -670,4 +680,5 @@ class BusTicketCard extends StatelessWidget {
       ),
     );
   }
+
 }

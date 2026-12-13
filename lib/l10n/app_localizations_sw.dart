@@ -59,7 +59,14 @@ class AppLocalizationsSw extends AppLocalizations {
   String get cargosYouAddWillAppearHere => 'Mizigo unayoweka itaonekana hapa';
 
   @override
+  String get busRoutesYouAddWillAppearHere =>
+      'Ruti za mabasi unazoweka zitaonekana hapa';
+
+  @override
   String get noCargosYet => 'Bado hakuna mizigo';
+
+  @override
+  String get noBusRoutesYet => 'Bado hakuna ruti ya basi';
 
   @override
   String get sports => 'Michezo';
