@@ -25,6 +25,7 @@ import 'package:tiketi_mkononi/services/storage_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 
 class AddOrderPage extends StatefulWidget {
@@ -37,8 +38,10 @@ class AddOrderPage extends StatefulWidget {
   final String userPhoneNumber;
   final bool isReplacableScreen;
   final int orderCount;
+  final String? customerName;
+  final String? customerPhoneNumber;
 
-  const AddOrderPage({super.key, required this.userId, required this.shopId, required this.token, required this.shopName, required this.shopLocation, required this.userName, required this.userPhoneNumber, required this.isReplacableScreen, required this.orderCount});
+  const AddOrderPage({super.key, required this.userId, required this.shopId, required this.token, required this.shopName, required this.shopLocation, required this.userName, required this.userPhoneNumber, required this.isReplacableScreen, required this.orderCount, this.customerName, this.customerPhoneNumber});
 
   @override
   State<AddOrderPage> createState() => _AddOrderPageState();
@@ -94,6 +97,15 @@ class _AddOrderPageState extends State<AddOrderPage> {
     }
     _loadNumberOfReceipts();
     loadAndMatchPrinter();
+
+    if(widget.customerName != null && widget.customerName!.isNotEmpty) {
+      _customerNameController.text = widget.customerName!;
+    }
+
+    if(widget.customerPhoneNumber != null && widget.customerPhoneNumber!.isNotEmpty) {
+      _customerPhoneNumberController.text = widget.customerPhoneNumber!;
+    }
+
   }
 
   Future<void> _initializeServices() async {
@@ -1078,7 +1090,24 @@ class _AddOrderPageState extends State<AddOrderPage> {
 
   Widget _buildQuantityField(int index, bool isLargeScreen) {
     final item = _orderItems[index];
-    
+
+    // One place that updates the quantity and the totals (same calculations as before)
+    void applyQuantity(int newQuantity) {
+      setState(() {
+        item.quantity = newQuantity;
+
+        totalQuantity = _orderItems.fold(
+          0,
+          (sum, item) => sum + item.quantity,
+        );
+
+        totalPrice = _orderItems.fold(
+          0,
+          (sum, item) => sum + (item.price * item.quantity),
+        );
+      });
+    }
+
     return Container(
       height: 44,
       decoration: BoxDecoration(
@@ -1091,7 +1120,7 @@ class _AddOrderPageState extends State<AddOrderPage> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Minus button with Material ripple
+// Minus button with Material ripple
           Material(
             color: Colors.transparent,
             borderRadius: const BorderRadius.only(
@@ -1100,40 +1129,27 @@ class _AddOrderPageState extends State<AddOrderPage> {
             ),
             child: InkWell(
               onTap: () {
-                if (item.quantity > 1) {
-                  setState(() {
-                    item.quantity--;
-
-                    totalQuantity = _orderItems.fold(
-                      0,
-                      (sum, item) => sum + item.quantity,
-                    );
-
-                    totalPrice = _orderItems.fold(
-                      0,
-                      (sum, item) => sum + (item.price * item.quantity),
-                    );
-                  });
-                }
+                if (item.quantity > 1) applyQuantity(item.quantity - 1);
               },
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(8),
                 bottomLeft: Radius.circular(8),
               ),
               child: Container(
-                padding: EdgeInsets.symmetric(horizontal: isLargeScreen ? 8 : 12, vertical: 8),
+                padding: EdgeInsets.symmetric(
+                    horizontal: isLargeScreen ? 8 : 12, vertical: 8),
                 child: Icon(
                   Icons.remove,
                   size: 20,
-                  color: item.quantity > 1 
-                      ? Theme.of(context).primaryColor 
+                  color: item.quantity > 1
+                      ? Theme.of(context).primaryColor
                       : Colors.grey,
                 ),
               ),
             ),
           ),
-          
-          // Quantity display
+
+          // Quantity: now an editable field
           Container(
             width: 40,
             decoration: BoxDecoration(
@@ -1143,16 +1159,12 @@ class _AddOrderPageState extends State<AddOrderPage> {
                 ),
               ),
             ),
-            child: Text(
-              item.quantity.toString(),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
+            child: _QuantityInput(
+              quantity: item.quantity,
+              onChanged: applyQuantity,
             ),
           ),
-          
+
           // Plus button with Material ripple
           Material(
             color: Colors.transparent,
@@ -1161,27 +1173,14 @@ class _AddOrderPageState extends State<AddOrderPage> {
               bottomRight: Radius.circular(8),
             ),
             child: InkWell(
-              onTap: () {
-                setState(() {
-                  item.quantity++;
-
-                  totalQuantity = _orderItems.fold(
-                    0,
-                    (sum, item) => sum + item.quantity,
-                  );
-
-                  totalPrice = _orderItems.fold(
-                    0,
-                    (sum, item) => sum + (item.price * item.quantity),
-                  );
-                });
-              },
+              onTap: () => applyQuantity(item.quantity + 1),
               borderRadius: const BorderRadius.only(
                 topRight: Radius.circular(8),
                 bottomRight: Radius.circular(8),
               ),
               child: Container(
-                padding: EdgeInsets.symmetric(horizontal: isLargeScreen ? 8 : 12, vertical: 8),
+                padding: EdgeInsets.symmetric(
+                    horizontal: isLargeScreen ? 8 : 12, vertical: 8),
                 child: Icon(
                   Icons.add,
                   size: 20,
@@ -1193,7 +1192,7 @@ class _AddOrderPageState extends State<AddOrderPage> {
         ],
       ),
     );
-  }
+  } 
 
   Widget _buildOrderItemActions(int index) {
     return Row(
@@ -2651,5 +2650,99 @@ class _AddOrderPageState extends State<AddOrderPage> {
     setState(() {
       selectedCablePrinter = printer;
     });
+  }
+}
+
+
+
+
+
+
+
+
+/// Editable quantity box used inside the - [ 5 ] + control.
+/// Keeps its own text controller so typing doesn't fight with rebuilds,
+/// and stays in sync when the +/- buttons change the quantity.
+class _QuantityInput extends StatefulWidget {
+  final int quantity;
+  final ValueChanged<int> onChanged;
+
+  const _QuantityInput({required this.quantity, required this.onChanged});
+
+  @override
+  State<_QuantityInput> createState() => _QuantityInputState();
+}
+
+class _QuantityInputState extends State<_QuantityInput> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.quantity.toString());
+  final FocusNode _focusNode = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(() {
+      if (_focusNode.hasFocus) {
+// Select everything so typing replaces the old number
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _focusNode.hasFocus) {
+            _controller.selection = TextSelection(
+                baseOffset: 0, extentOffset: _controller.text.length);
+          }
+        });
+      } else {
+// Left the field empty or with 0: go back to the last valid quantity
+        final text = widget.quantity.toString();
+        if (_controller.text != text) _controller.text = text;
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant _QuantityInput oldWidget) {
+    super.didUpdateWidget(oldWidget);
+// Quantity changed from outside (+/- button, item removed): update the text
+    final text = widget.quantity.toString();
+    if (widget.quantity != oldWidget.quantity && _controller.text != text) {
+      _controller.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: _controller,
+      focusNode: _focusNode,
+      textAlign: TextAlign.center,
+      keyboardType: TextInputType.number,
+      textInputAction: TextInputAction.done,
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(4), // fits the 40px wide box
+      ],
+      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+      decoration: const InputDecoration(
+        isCollapsed: true,
+        filled: false,
+        border: InputBorder.none,
+        contentPadding: EdgeInsets.zero,
+      ),
+      onChanged: (value) {
+        final n = int.tryParse(value);
+        if (n != null && n >= 1)
+          widget.onChanged(n); // ignore empty / 0 while typing
+      },
+      onSubmitted: (_) => _focusNode.unfocus(),
+    );
   }
 }

@@ -2822,7 +2822,32 @@ class _OrdersPageState extends State<OrdersPage> {
                   title: 'Customer Information',
                   icon: Icons.person_outline,
                   children: [
-                    _buildDetailRow('Name', order.customerName),
+                    _buildDetailRow(
+                      'Name', 
+                      order.customerName,
+                      clickable: true,
+                      onTap: () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => AddOrderPage(
+                              userId: widget.userId,
+                              shopName: widget.shopName,
+                              shopLocation: widget.shopLocation,
+                              userName: widget.userName,
+                              userPhoneNumber: widget.userPhoneNumber,
+                              isReplacableScreen: true,
+                              token: widget.token,
+                              shopId: widget.shopId, 
+                              orderCount: _orders.length,
+                              customerName: order.customerName,
+                              customerPhoneNumber: order.customerPhoneNumber
+                            ),
+                          ),
+                        );
+                        _fetchOrders();
+                      },
+                    ),
                     _buildDetailRow(
                       'Phone',
                       order.customerPhoneNumber,

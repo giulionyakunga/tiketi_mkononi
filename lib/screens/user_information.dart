@@ -268,7 +268,8 @@ class _UserInformationPageState extends State<UserInformationPage> with WidgetsB
           icon: Icons.work_outline,
           valueColor: _getRoleColor(),
         ),
-        if(widget.user.role.toUpperCase().contains('TRANSPORTER') || widget.user.role.toUpperCase().contains('ATTENDANT') || widget.user.role.toUpperCase().contains('ORGANIZER'))
+        if(widget.user.role.toUpperCase().contains('TRANSPORTER') || widget.user.role.toUpperCase().contains('ATTENDANT') 
+        || widget.user.role.toUpperCase().contains('ORGANIZER') || widget.user.role == "shop_owner")
         _buildInfoRow(
           context: context,
           label: 'Paid Receipts',

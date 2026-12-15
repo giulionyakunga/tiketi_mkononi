@@ -131,11 +131,29 @@ function toast(msg){
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.append(t);
   clearTimeout(tt); tt = setTimeout(() => t.remove(), 3500);
 }
-function dialog(title, msg, ok){
-  $('dt').innerHTML = (ok ? '<svg width="28" height="28" viewBox="0 0 24 24" fill="#2e7d32"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>' : '') ;
-  $('dt').append(document.createTextNode(title)); $('dm').textContent = msg; $('dlg').showModal();
+// function dialog(title, msg, ok){
+//   $('dt').innerHTML = (ok ? '<svg width="28" height="28" viewBox="0 0 24 24" fill="#2e7d32"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>' : '') ;
+//   $('dt').append(document.createTextNode(title)); $('dm').textContent = msg; $('dlg').showModal();
+// }
+// $('dok').onclick = () => $('dlg').close();
+
+
+function dialog(title, msg, ok, next){
+  // Title: green check icon when it is a success dialog, plain text otherwise
+  $('dt').innerHTML = (ok
+  ? '<svg width="28" height="28" viewBox="0 0 24 24" fill="#2e7d32"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>'
+  : '');
+  $('dt').append(document.createTextNode(title));
+  $('dm').textContent = msg;
+
+  // When the dialog closes (OK button or Esc), go to `next` if one was given
+  $('dlg').onclose = next ? () => { location.href = next; } : null;
+
+  $('dlg').showModal();
 }
-$('dok').onclick = () => $('dlg').close();
+$('dok').onclick = () => $('dlg').close(); // keep this line right after the function 
+
+
 
 function err(fld, msg){            // inline (Flutter "validator") error on a .fld wrapper
   fld.classList.toggle('bad', !!msg); fld.querySelector('.msg').textContent = msg || '';
@@ -253,7 +271,9 @@ async function submit(e){
       const j = await r.json(), msg = (j.message || '').trim();
       if (msg === 'Order sent successfully!') {
         $('cn').value = $('cp').value = ''; $('c1').textContent = '0/100'; $('c2').textContent = '0/15';
-        items = [newItem()]; render(); dialog(T.ok, T.sent, true);
+        items = [newItem()]; render(); 
+        // dialog(T.ok, T.sent, true);
+        dialog(T.ok, T.sent, true, j.order_id ? '/see_order/' + encodeURIComponent(j.order_id) : '');
       } else if (msg === 'Kifurushi chako kimeisha!') dialog(T.placeOrder, T.noPkg);   // shop's receipt package is used up
       else toast(msg || T.fail + '200');
     } else toast(r.status === 413 ? T.big : T.fail + r.status);

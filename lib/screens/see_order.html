@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#009688">
+<title>Order</title>
+<style>
+:root{--teal:#009688;--t8:#00695c;--t1:#b2dfdb;--bg:#fef7ff;--card:#f7f2fa;--ink:#1d1b20;--mute:#49454f}
+*{box-sizing:border-box}
+body{margin:0;font-family:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+header{background:var(--teal);color:#fff;padding:10px 16px;position:sticky;top:0;z-index:5;box-shadow:0 2px 4px #0003}
+header b{display:block;font-size:17px}
+header span{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{max-width:540px;margin:0 auto;padding:16px 16px 40px}
+.card{background:var(--card);border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px #0003}
+.hero{display:flex;align-items:center;gap:12px}
+.ico{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.ico svg{width:26px;height:26px;fill:currentColor}
+.hero h2{margin:0;font-size:18px}.hero p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:16px;font-size:12px;font-weight:600}
+.chip i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.big{font-size:26px;font-weight:700;color:var(--t8);margin-top:12px}
+h3{margin:0 0 10px;font-size:14px;color:var(--mute);font-weight:600}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:14px;border-bottom:1px solid #0001}
+.kv:last-child{border:0}.kv span{color:var(--mute)}.kv b{font-weight:500;text-align:right;word-break:break-word}
+a{color:var(--t8)}
+.it{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #0001}
+.it:last-of-type{border:0}
+.q{min-width:34px;height:26px;border-radius:6px;background:#e0f2f1;color:var(--t8);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.it div{flex:1;min-width:0;font-size:14px}.it small{display:block;color:var(--mute);font-size:12px}
+.it em{font-style:normal;font-weight:500;font-size:14px}
+.tot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:12px;border-top:2px solid var(--t1);font-weight:700}
+.tot span:last-child{font-size:18px;color:var(--t8)}
+.btns{display:flex;gap:10px;margin-top:4px}
+.btn{flex:1;text-align:center;text-decoration:none;border:0;border-radius:20px;background:var(--t8);color:#fff;font:inherit;font-size:15px;padding:13px;cursor:pointer}
+.btn.o{background:none;color:var(--t8);border:1.5px solid var(--t8)}
+#state{text-align:center;padding:64px 16px;color:var(--mute)}
+.spin{width:30px;height:30px;margin:0 auto 12px;border:3px solid var(--t1);border-top-color:var(--t8);border-radius:50%;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
+@media print{header,.btns{display:none}body{background:#fff}.card{box-shadow:none;border:1px solid #ccc}}
+</style>
+</head>
+<body>
+<header><b id="ttl">Order</b><span id="sub">&nbsp;</span></header>
+<main>
+  <div id="state"><div class="spin"></div><span id="stx"></span></div>
+  <div id="view" hidden>
+    <div class="card">
+      <div class="hero"><div class="ico" id="hico"><svg viewBox="0 0 24 24"><path d="M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6-2c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2zm0 10c-2.76 0-5-2.24-5-5h2c0 1.66 1.34 3 3 3s3-1.34 3-3h2c0 2.76-2.24 5-5 5z"/></svg></div>
+        <div><h2 id="oid"></h2><p id="date"></p></div></div>
+      <div class="chips"><span class="chip" id="st"></span><span class="chip" id="pay"></span></div>
+      <div class="big" id="big"></div>
+    </div>
+    <div class="card"><h3 id="hCus"></h3><div id="cus"></div></div>
+    <div class="card" id="isCard" hidden><h3 id="isH"></h3><div id="iss"></div></div>
+    <div class="card"><h3 id="hItems"></h3><div id="items"></div>
+      <div class="tot"><span id="lTot"></span><span id="tot"></span></div></div>
+    <div class="btns"><button class="btn o" id="print" type="button"></button><a class="btn" id="again" href="#"></a></div>
+  </div>
+</main>
+<script>
+const API = 'https://tiketimkononi.telabs.co.tz/api';
+const FALLBACK_API = '';   // optional fallback-IP base, same as order.html
+
+const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'sw';
+const T = {
+ sw:{order:'Oda',cus:'Mteja',name:'Jina',phone:'Simu',items:'Bidhaa',total:'Jumla',paid:'Imelipwa',pend:'Haijalipwa',shop:'Duka',by:'Imetolewa na',print:'Chapisha',again:'Weka oda nyingine',load:'Inapakia…',nf:'Oda haipatikani',err:'Imeshindwa kupakia oda. Angalia intaneti yako.',retry:'Jaribu tena'},
+ en:{order:'Order',cus:'Customer',name:'Name',phone:'Phone',items:'Order Items',total:'Total',paid:'Paid',pend:'Pending Payment',shop:'Shop',by:'Issued By',print:'Print',again:'Place another order',load:'Loading…',nf:'Order not found',err:'Could not load the order. Check your internet connection.',retry:'Retry'}
+}[lang];
+document.documentElement.lang = lang;
+
+const $ = id => document.getElementById(id);
+const fmt0 = n => Math.round(n).toLocaleString('en-US');
+const fmt2 = n => n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const m = location.pathname.match(/see_order\/([^/?#]+)/);
+const orderId = m ? decodeURIComponent(m[1]) : new URLSearchParams(location.search).get('order_id');
+
+// same colours/icons logic as _getStatusColor in orders_page.dart
+const COL = {pending:'#ef6c00',processing:'#1e88e5',completed:'#43a047',cancelled:'#e53935',delivered:'#8e24aa',received:'#00897b',sent:'#e53935',rejected:'#e53935'};
+const BY = {pending:'Issued By',processing:'Held By',completed:'Completed By',cancelled:'Cancelled By',delivered:'Delivered By',received:'Received By',sent:'Issued By',rejected:'Rejected By'};
+const tint = (hex, a) => hex + a;
+
+async function api(path){
+  let err;
+  for (const b of [API].concat(FALLBACK_API ? [FALLBACK_API] : [])) {
+    try { return await fetch(b + path); } catch (e) { err = e; }
+  }
+  throw err;
+}
+function kv(k, v, link){
+  const d = document.createElement('div'); d.className = 'kv';
+  d.innerHTML = '<span></span><b></b>'; d.firstChild.textContent = k;
+  const b = d.lastChild;
+  if (link) { const a = document.createElement('a'); a.href = link; a.textContent = v; b.append(a); } else b.textContent = v;
+  return d;
+}
+function show(msg, retry){
+  $('state').hidden = false; $('view').hidden = true;
+  $('state').innerHTML = '';
+  const p = document.createElement('p'); p.textContent = msg; $('state').append(p);
+  if (retry) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = T.retry; b.onclick = load; $('state').append(b); }
+}
+
+function paint(o, shop){
+  const id = o.order_id || o.orderId || orderId;
+  const status = String(o.status || '').toLowerCase(), c = COL[status] || '#00897b';
+  const paid = o.payment_status === true || o.payment_status === 1 || o.payment_status === '1' || o.payment_status === 'true';
+  const total = Number(o.total_price ?? o.totalPrice) || 0;
+  const items = o.order_items || o.orderItems || o.items || [];
+
+  $('ttl').textContent = `${T.order} #${id}`; document.title = `${T.order} #${id}`;
+  $('sub').textContent = shop ? [shop.name, shop.location].filter(Boolean).join(' - ') : '';
+  $('hico').style.cssText = `background:${tint(c,'1a')};color:${c}`;
+  $('oid').textContent = `${T.order} #${id}`;
+  $('date').textContent = o.date || (o.createdAt ? new Date(o.createdAt).toLocaleString() : '');
+  const st = $('st'); st.style.cssText = `background:${tint(c,'26')};color:${c}`; st.innerHTML = '<i></i>'; st.append(status.toUpperCase() || '—');
+  const pc = paid ? '#2e7d32' : '#ef6c00', py = $('pay');
+  py.style.cssText = `background:${tint(pc,'26')};color:${pc}`; py.innerHTML = '<i></i>'; py.append(paid ? T.paid : T.pend);
+  $('big').textContent = 'TZS' + fmt2(total);
+
+  $('hCus').textContent = T.cus; $('cus').innerHTML = '';
+  $('cus').append(kv(T.name, o.customer_name || o.customerName || '—'));
+  const ph = o.customer_phone_number || o.customerPhoneNumber;
+  if (ph) $('cus').append(kv(T.phone, ph, 'tel:' + ph));
+
+  const by = o.issued_by || o.issuedBy;                          // app hides this card when issued_by is empty
+  $('isCard').hidden = !by;
+  if (by) {
+    const remote = o.is_remote === true || o.is_remote === 1 || o.isRemote === true;
+    $('isH').textContent = remote && BY[status] ? BY[status] : T.by; $('iss').innerHTML = '';
+    $('iss').append(kv(T.name, by));
+    const ip = o.issuer_phone_number || o.issuerPhoneNumber;
+    if (ip) $('iss').append(kv(T.phone, ip, 'tel:' + ip));
+  }
+
+  $('hItems').textContent = `${T.items} (${items.length})`; $('items').innerHTML = '';
+  items.forEach(i => {
+    const price = Number(i.price) || 0, q = Number(i.quantity) || 0, d = document.createElement('div'); d.className = 'it';
+    d.innerHTML = '<span class="q"></span><div><span></span><small></small></div><em></em>';
+    d.children[0].textContent = q + 'x';
+    d.querySelector('div span').textContent = i.name || '';
+    d.querySelector('small').textContent = `TZS${fmt0(price)} × ${q}`;
+    d.lastChild.textContent = 'TZS' + fmt0(price * q);
+    $('items').append(d);
+  });
+  $('lTot').textContent = T.total; $('tot').textContent = 'TZS' + fmt2(total);
+  $('print').textContent = T.print; $('print').onclick = () => window.print();
+  const sid = o.shop_id || o.shopId; $('again').textContent = T.again;
+  $('again').hidden = !sid; if (sid) $('again').href = `/order/${sid}/add` + (lang === 'en' ? '?lang=en' : '');
+  $('state').hidden = true; $('view').hidden = false;
+}
+
+async function load(){
+  if (!orderId) return show(T.nf);
+  show(T.load);
+  try {
+    const r = await api('/get_order/' + encodeURIComponent(orderId));
+    if (r.status === 404) return show(T.nf);
+    if (!r.ok) return show(T.err, true);
+    const d = await r.json(), o = d.order || d;
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return show(T.nf);
+    let shop = o.shop || null;
+    const sid = o.shop_id || o.shopId;
+    if (!shop && sid) { try { const s = await api('/shop/' + sid); if (s.ok) shop = await s.json(); } catch (_) {} }
+    paint(o, shop);
+  } catch (_) { show(T.err, true); }
+}
+load();
+</script>
+</body>
+</html>
