@@ -3037,4 +3037,5 @@ class _QuantityInputState extends State<_QuantityInput> {
       onSubmitted: (_) => _focusNode.unfocus(),
     );
   }
+
 }
