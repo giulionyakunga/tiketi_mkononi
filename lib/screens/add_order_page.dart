@@ -1745,7 +1745,6 @@ class _AddOrderPageState extends State<AddOrderPage> {
                         field: TextFormField(
                           controller: _customerNameController,
                           focusNode: _customerNameFocus, // ← added
-                          maxLength: 100,
                           decoration: _buildInputDecoration(
                               AppLocalizations.of(context)!.customerName,
                               prefixIcon: Icons.person),
@@ -1766,7 +1765,6 @@ class _AddOrderPageState extends State<AddOrderPage> {
                         field: TextFormField(
                           controller: _customerPhoneNumberController,
                           focusNode: _customerPhoneFocus, // ← added
-                          maxLength: 15,
                           keyboardType: TextInputType.number,
                           decoration: _buildInputDecoration(
                               AppLocalizations.of(context)!
@@ -1893,7 +1891,6 @@ class _AddOrderPageState extends State<AddOrderPage> {
                     field: TextFormField(
                       controller: _customerNameController,
                       focusNode: _customerNameFocus, // ← added
-                      maxLength: 100,
                       decoration: _buildInputDecoration(
                           AppLocalizations.of(context)!.customerName,
                           prefixIcon: Icons.person),
@@ -1915,7 +1912,6 @@ class _AddOrderPageState extends State<AddOrderPage> {
                     field: TextFormField(
                       controller: _customerPhoneNumberController,
                       focusNode: _customerPhoneFocus, // ← added
-                      maxLength: 15,
                       keyboardType: TextInputType.number,
                       decoration: _buildInputDecoration(
                           AppLocalizations.of(context)!

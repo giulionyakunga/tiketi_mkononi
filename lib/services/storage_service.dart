@@ -30,6 +30,7 @@ class StorageService {
     await _prefs.remove("use_dns");
     await _prefs.remove(_userProfileKey);
     await _prefs.remove("receipts_balance");
+    await _prefs.remove("saved_customers");
     // await _prefs.remove("number_of_receipts_to_print");
     // await _prefs.remove("selected_printer_name");
     // await _prefs.remove("selected_printer_url");
