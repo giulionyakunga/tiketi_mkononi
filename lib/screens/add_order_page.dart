@@ -1109,7 +1109,7 @@ class _AddOrderPageState extends State<AddOrderPage> {
                       leading: CircleAvatar(
                         radius: 16,
                         backgroundColor: Colors.teal.shade100,
-                        child: Text(
+                        child: Text( 
                           String.fromCharCode(c['name']!.runes.first)
                               .toUpperCase(),
                           style: TextStyle(
