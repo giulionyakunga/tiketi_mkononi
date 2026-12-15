@@ -1614,7 +1614,7 @@ class _AddConsignmentPageState extends State<AddConsignmentPage> {
                     style: const TextStyle(fontSize: 16),
                     validator: (value) {
                       if (value == null || value.isEmpty) return AppLocalizations.of(context)!.pleaseEnterSenderPhone;
-                      if (value.length > 15) return AppLocalizations.of(context)!.senderPhoneMaxLength;
+                      if (value.length > 15) return AppLocalizations.of(context)!.phoneMaxLength;
                       return null;
                     },
                   ),

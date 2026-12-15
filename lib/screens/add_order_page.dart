@@ -54,6 +54,10 @@ class _AddOrderPageState extends State<AddOrderPage> {
   final _formKey = GlobalKey<FormState>();
   final _customerNameController = TextEditingController();
   final _customerPhoneNumberController = TextEditingController();
+  final FocusNode _customerNameFocus = FocusNode();
+  final FocusNode _customerPhoneFocus = FocusNode();
+  static const String _customersKey = 'saved_customers';
+  List<Map<String, String>> _savedCustomers = [];
   final _productNameController = TextEditingController();
   bool _isLoading = false;
   bool _isPaid = true;
@@ -91,6 +95,7 @@ class _AddOrderPageState extends State<AddOrderPage> {
     getShopProducts();
     _fetchShop();
     _initializeServices();
+    _loadSavedCustomers();
     _addOrderItem();
     if (Platform.isWindows) {
       _loadSelectedPrinter();
@@ -500,6 +505,11 @@ class _AddOrderPageState extends State<AddOrderPage> {
           debugPrint('responseData : $responseData');
           debugPrint('responseData2 : $responseData');
 
+          await _saveCustomer(
+            _customerNameController.text,
+            _customerPhoneNumberController.text,
+          );
+
           _customerNameController.clear();
           _customerPhoneNumberController.clear();
           _productNameController.clear();
@@ -875,7 +885,252 @@ class _AddOrderPageState extends State<AddOrderPage> {
     _customerNameController.dispose();
     _customerPhoneNumberController.dispose();
     _productNameController.dispose();
+    _customerNameFocus.dispose();
+    _customerPhoneFocus.dispose();
     super.dispose();
+  }
+
+  // ---------- Saved customers (SharedPreferences: List<String> of JSON) ----------
+
+  // 0712345678, +255712345678 and 255712345678 all give "712345678"
+  String _phoneKey(String phone) {
+    final digits = phone.replaceAll(RegExp(r'\D'), '');
+    return digits.length > 9 ? digits.substring(digits.length - 9) : digits;
+  }
+
+  Future<void> _loadSavedCustomers() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getStringList(_customersKey) ?? [];
+
+    final list = <Map<String, String>>[];
+    for (final s in raw) {
+      try {
+        final m = jsonDecode(s) as Map<String, dynamic>;
+        final name = (m['name'] ?? '').toString();
+        final phone = (m['phone'] ?? '').toString();
+        if (name.isNotEmpty && phone.isNotEmpty) {
+          list.add({'name': name, 'phone': phone});
+        }
+      } catch (_) {
+        // skip a corrupted entry
+      }
+    }
+    _savedCustomers = list;
+    if(list.isEmpty) {
+      _fetchCustomerInformation();
+    }
+
+  }
+
+
+
+
+
+
+
+
+  Future<void> _fetchCustomerInformation({bool useDNS = true}) async {
+    final Uri uri = useDNS
+    ? Uri.parse('${backend_url}api/get_customer_information/${widget.userId}')
+    : Uri.parse('${backend_url_with_fallback_ip}get_customer_information/${widget.userId}');
+
+    debugPrint('Fetching customer information from: ${uri.toString()}');
+
+    try {
+      final response = await http.get(uri, headers: {
+        'Authorization': 'Bearer ${widget.token}',
+        'Content-Type': 'application/json',
+      });
+
+      if (response.statusCode != 200) {
+        debugPrint('get_customer_information failed: ${response.statusCode}');
+        return;
+      }
+
+      final decoded = jsonDecode(response.body);
+      if (decoded is! List) return;
+
+      // Merge: what is already on the phone stays first (most recently used),
+      // customers that only exist on the server are added after it.
+      final known = _savedCustomers.map((c) => _phoneKey(c['phone']!)).toSet();
+      final merged = List<Map<String, String>>.of(_savedCustomers);
+      var added = 0;
+
+      for (final item in decoded) {
+      if (item is! Map) continue;
+      final name = (item['name'] ?? '').toString().trim();
+      final phone = (item['phone'] ?? '').toString().trim();
+      if (name.isEmpty || phone.isEmpty) continue;
+
+      final key = _phoneKey(phone);
+      if (key.isEmpty || known.contains(key)) continue;
+
+      known.add(key);
+        merged.add({'name': name, 'phone': phone});
+        added++;
+      }
+
+      if (added == 0) return; // nothing new, no need to write
+
+      _savedCustomers = merged.length > 1000 ? merged.sublist(0, 1000) : merged;
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(
+        _customersKey,
+        _savedCustomers.map((c) => jsonEncode(c)).toList(),
+      );
+      debugPrint('Saved $added customers from server (total ${_savedCustomers.length})');
+    } on SocketException catch (e) {
+      // Retry with the fallback IP if DNS fails (same rule as getShopProducts)
+      if (e.osError != null && (e.osError!.errorCode == 11001 || e.osError!.errorCode == 7) && useDNS) {
+        await _fetchCustomerInformation(useDNS: false);
+      } else {
+        debugPrint('Customer information network error: ${e.message}');
+      }
+    } catch (e) {
+      debugPrint('Error fetching customer information: $e');
+    }
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Future<void> _saveCustomer(String name, String phone) async {
+    name = name.trim();
+    phone = phone.trim();
+    if (name.isEmpty || phone.isEmpty) return;
+
+    final key = _phoneKey(phone);
+    _savedCustomers.removeWhere(
+        (c) => _phoneKey(c['phone']!) == key); // same phone: update
+    _savedCustomers.insert(0, {'name': name, 'phone': phone}); // newest first
+    if (_savedCustomers.length > 1000) {
+      _savedCustomers = _savedCustomers.sublist(0, 1000);
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+      _customersKey,
+      _savedCustomers.map((c) => jsonEncode(c)).toList(),
+    );
+  }
+
+  Iterable<Map<String, String>> _customerOptions(String text) {
+    final raw = text.trim();
+    if (raw.isEmpty) return const [];
+
+    // "@" = show ALL saved customers (A-Z). "@ju" = filter that list.
+    if (raw.startsWith('@')) {
+    final term = raw.substring(1).trim().toLowerCase();
+    final all = _savedCustomers.where((c) {
+    return term.isEmpty ||
+    c['name']!.toLowerCase().contains(term) ||
+    c['phone']!.contains(term);
+    }).toList();
+    all.sort((a, b) => a['name']!.toLowerCase().compareTo(b['name']!.toLowerCase()));
+    return all;
+    }
+
+    // Normal suggestions (unchanged)
+    final q = raw.toLowerCase();
+
+    final digits = q.replaceAll(RegExp(r'\D'), '');
+    final phoneQ = digits.startsWith('255')
+        ? digits.substring(3)
+        : digits.startsWith('0')
+            ? digits.substring(1)
+            : digits;
+
+    final matches = _savedCustomers.where((c) {
+      final name = c['name']!.toLowerCase();
+      return name.contains(q) ||
+          (phoneQ.isNotEmpty && _phoneKey(c['phone']!).contains(phoneQ));
+    }).toList();
+
+    final starts = matches.where((c) => c['name']!.toLowerCase().startsWith(q));
+    final others =
+        matches.where((c) => !c['name']!.toLowerCase().startsWith(q));
+    return [...starts, ...others].take(4);
+  }
+
+  void _selectCustomer(Map<String, String> c) {
+    _customerNameController.text = c['name']!;
+    _customerPhoneNumberController.text = c['phone']!;
+    FocusManager.instance.primaryFocus?.unfocus();
+  }
+
+  // Wraps your existing TextFormField so it shows WhatsApp-style suggestions
+  Widget _withCustomerSuggestions(
+      {required bool isName, required Widget field}) {
+    final controller =
+        isName ? _customerNameController : _customerPhoneNumberController;
+    final focusNode = isName ? _customerNameFocus : _customerPhoneFocus;
+
+    return LayoutBuilder(
+      builder: (context, constraints) => RawAutocomplete<Map<String, String>>(
+        textEditingController: controller,
+        focusNode: focusNode,
+        displayStringForOption: (c) => isName ? c['name']! : c['phone']!,
+        optionsBuilder: (value) => _customerOptions(value.text),
+        onSelected: _selectCustomer, // fills both name and phone
+        fieldViewBuilder: (context, textController, node, onSubmit) => field,
+        optionsViewBuilder: (context, onSelected, options) {
+          return Align(
+            alignment: Alignment.topLeft,
+            child: Material(
+              elevation: 4,
+              borderRadius: BorderRadius.circular(8),
+              clipBehavior: Clip.antiAlias,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: 220,
+                  minWidth: constraints.maxWidth,
+                  maxWidth: constraints.maxWidth,
+                ),
+                child: ListView.separated(
+                  padding: EdgeInsets.zero,
+                  shrinkWrap: true,
+                  itemCount: options.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (context, i) {
+                    final c = options.elementAt(i);
+                    return ListTile(
+                      dense: true,
+                      leading: CircleAvatar(
+                        radius: 16,
+                        backgroundColor: Colors.teal.shade100,
+                        child: Text(
+                          String.fromCharCode(c['name']!.runes.first)
+                              .toUpperCase(),
+                          style: TextStyle(
+                            color: Colors.teal.shade800,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      title: Text(c['name']!,
+                          maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: Text(c['phone']!),
+                      onTap: () => onSelected(c),
+                    );
+                  },
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   Widget _buildOrderItemField(int index, bool isLargeScreen) {
@@ -1485,32 +1740,50 @@ class _AddOrderPageState extends State<AddOrderPage> {
                       ],
                       _buildPaymentStatusToggle(),
                       const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _customerNameController,
-                        maxLength: 100,
-                        decoration: _buildInputDecoration( AppLocalizations.of(context)!.customerName, prefixIcon: Icons.person),
-                        style: const TextStyle(fontSize: 16),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) return  AppLocalizations.of(context)!.pleaseEnterCustomerName;
-                          if (value.length > 100) return 'Sender name must be 100 characters or less';
-                          return null;
-                        },
+                      _withCustomerSuggestions(
+                        isName: true,
+                        field: TextFormField(
+                          controller: _customerNameController,
+                          focusNode: _customerNameFocus, // ← added
+                          maxLength: 100,
+                          decoration: _buildInputDecoration(
+                              AppLocalizations.of(context)!.customerName,
+                              prefixIcon: Icons.person),
+                          style: const TextStyle(fontSize: 16),
+                          validator: (value) {
+                            if (value == null || value.isEmpty)
+                              return AppLocalizations.of(context)!
+                                  .pleaseEnterCustomerName;
+                            if (value.length > 100)
+                              return 'customer name must be 100 characters or less';
+                            return null;
+                          },
+                        ),
                       ),
                       const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _customerPhoneNumberController,
-                        maxLength: 15,
-                        keyboardType: TextInputType.number,
-                        decoration: _buildInputDecoration( AppLocalizations.of(context)!.customerPhoneNumber, prefixIcon: Icons.phone),
-                        style: const TextStyle(fontSize: 16),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) return  AppLocalizations.of(context)!.pleaseEnterCustomerPhone;
-                          if (value.length > 15) return 'Sender phone number must be 15 characters or less';
-                          return null;
-                        },
+                      _withCustomerSuggestions(
+                        isName: false,
+                        field: TextFormField(
+                          controller: _customerPhoneNumberController,
+                          focusNode: _customerPhoneFocus, // ← added
+                          maxLength: 15,
+                          keyboardType: TextInputType.number,
+                          decoration: _buildInputDecoration(
+                              AppLocalizations.of(context)!
+                                  .customerPhoneNumber,
+                              prefixIcon: Icons.phone),
+                          style: const TextStyle(fontSize: 16),
+                          validator: (value) {
+                            if (value == null || value.isEmpty)
+                              return AppLocalizations.of(context)!
+                                  .pleaseEnterCustomerPhone;
+                            if (value.length > 15)
+                              return 'customer phone number must be 15 characters or less';
+                            return null;
+                          },
+                        ),
                       ),
                       const SizedBox(height: 16),
-
                       Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           crossAxisAlignment: CrossAxisAlignment.center,
@@ -1615,32 +1888,52 @@ class _AddOrderPageState extends State<AddOrderPage> {
                 children: [
                   _buildPaymentStatusToggle(),
                   const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _customerNameController,
-                    maxLength: 100,
-                    decoration: _buildInputDecoration(AppLocalizations.of(context)!.customerName, prefixIcon: Icons.person),
-                    style: const TextStyle(fontSize: 16),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) return AppLocalizations.of(context)!.pleaseEnterCustomerName;
-                      if (value.length > 100) return AppLocalizations.of(context)!.customerNameMaxLength;
-                      return null;
-                    },
+                  _withCustomerSuggestions(
+                    isName: true,
+                    field: TextFormField(
+                      controller: _customerNameController,
+                      focusNode: _customerNameFocus, // ← added
+                      maxLength: 100,
+                      decoration: _buildInputDecoration(
+                          AppLocalizations.of(context)!.customerName,
+                          prefixIcon: Icons.person),
+                      style: const TextStyle(fontSize: 16),
+                      validator: (value) {
+                        if (value == null || value.isEmpty)
+                          return AppLocalizations.of(context)!
+                              .pleaseEnterCustomerName;
+                        if (value.length > 100)
+                          return AppLocalizations.of(context)!
+                              .customerNameMaxLength;
+                        return null;
+                      },
+                    ),
                   ),
                   const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _customerPhoneNumberController,
-                    maxLength: 15,
-                    keyboardType: TextInputType.number,
-                    decoration: _buildInputDecoration(AppLocalizations.of(context)!.customerPhoneNumber, prefixIcon: Icons.phone),
-                    style: const TextStyle(fontSize: 16),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) return AppLocalizations.of(context)!.pleaseEnterCustomerPhone;
-                      if (value.length > 15) return AppLocalizations.of(context)!.senderPhoneMaxLength;
-                      return null;
-                    },
+                  _withCustomerSuggestions(
+                    isName: false,
+                    field: TextFormField(
+                      controller: _customerPhoneNumberController,
+                      focusNode: _customerPhoneFocus, // ← added
+                      maxLength: 15,
+                      keyboardType: TextInputType.number,
+                      decoration: _buildInputDecoration(
+                          AppLocalizations.of(context)!
+                              .customerPhoneNumber,
+                          prefixIcon: Icons.phone),
+                      style: const TextStyle(fontSize: 16),
+                      validator: (value) {
+                        if (value == null || value.isEmpty)
+                          return AppLocalizations.of(context)!
+                              .pleaseEnterCustomerPhone;
+                        if (value.length > 15)
+                          return AppLocalizations.of(context)!
+                              .phoneMaxLength;
+                        return null;
+                      },
+                    ),
                   ),
                   const SizedBox(height: 16),
-
                   Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.center,
@@ -2541,7 +2834,6 @@ class _AddOrderPageState extends State<AddOrderPage> {
 
     final prefs = await SharedPreferences.getInstance();
 
-    print("******************************************************************************");
     final savedMac = prefs.getString('printer_mac');
     if (savedMac == null || savedMac.isEmpty) {
       debugPrint("No saved printer");

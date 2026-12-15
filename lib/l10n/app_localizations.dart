@@ -572,11 +572,11 @@ abstract class AppLocalizations {
   /// **'Please enter customer phone number'**
   String get pleaseEnterCustomerPhone;
 
-  /// No description provided for @senderPhoneMaxLength.
+  /// No description provided for @phoneMaxLength.
   ///
   /// In en, this message translates to:
-  /// **'Sender phone number must be 15 characters or less'**
-  String get senderPhoneMaxLength;
+  /// **'Phone number must be 15 characters or less'**
+  String get phoneMaxLength;
 
   /// No description provided for @pleaseEnterOrigin.
   ///

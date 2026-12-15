@@ -252,8 +252,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pleaseEnterCustomerPhone => 'Please enter customer phone number';
 
   @override
-  String get senderPhoneMaxLength =>
-      'Sender phone number must be 15 characters or less';
+  String get phoneMaxLength => 'Phone number must be 15 characters or less';
 
   @override
   String get pleaseEnterOrigin => 'Please enter origin';

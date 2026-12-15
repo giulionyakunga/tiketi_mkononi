@@ -78,7 +78,7 @@
   "customerNameMaxLength": "Jina la mteja lazima liwe herufi 100 au chini",
   "pleaseEnterSenderPhone": "Tafadhali jaza namba ya simu ya mtumaji",
   "pleaseEnterCustomerPhone": "Tafadhali jaza namba ya simu ya mteja",
-  "senderPhoneMaxLength": "Namba ya simu ya mtumaji lazima liwe herufi 15 au chini",
+  "phoneMaxLength": "Namba ya simu lazima liwe herufi 15 au chini",
   "pleaseEnterOrigin": "Tafadhali jaza sehemu ya mwanzo",
   "originMaxLength": "Jina la chanzo lazima liwe herufi 100 au chini",
   "pleaseSelectOrigin": "Tafadhali chagua chanzo",

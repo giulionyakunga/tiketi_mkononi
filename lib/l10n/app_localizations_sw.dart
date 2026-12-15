@@ -254,8 +254,7 @@ class AppLocalizationsSw extends AppLocalizations {
       'Tafadhali jaza namba ya simu ya mteja';
 
   @override
-  String get senderPhoneMaxLength =>
-      'Namba ya simu ya mtumaji lazima liwe herufi 15 au chini';
+  String get phoneMaxLength => 'Namba ya simu lazima liwe herufi 15 au chini';
 
   @override
   String get pleaseEnterOrigin => 'Tafadhali jaza sehemu ya mwanzo';

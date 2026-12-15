@@ -79,7 +79,7 @@
   "customerNameMaxLength": "Customer name must be 100 characters or less",
   "pleaseEnterSenderPhone": "Please enter sender phone number",
   "pleaseEnterCustomerPhone": "Please enter customer phone numbe",
-  "senderPhoneMaxLength": "Sender phone number must be 15 characters or less",
+  "phoneMaxLength": "Phone number must be 15 characters or less",
   "pleaseEnterOrigin": "Please enter origin",
   "originMaxLength": "Origin name must be 100 characters or less",
   "pleaseSelectOrigin": "Please select an origin",
