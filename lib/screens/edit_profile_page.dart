@@ -140,16 +140,18 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
     String tin = _tinNumberController.text.trim();
 
+    
+    debugPrint("TIN: $tin");
+
     if (tin.trim().isNotEmpty) {
       // Remove all hyphens and whitespace
       tin = tin.replaceAll(RegExp(r'[-\s]'), '');
 
       // Format a 9-digit TIN as 123-456-789
       if (RegExp(r'^\d{9}$').hasMatch(tin)) {
-        tin = tin.replaceFirst(
-          RegExp(r'^(\d{3})(\d{3})(\d{3})$'),
-          r'$1-$2-$3',
-        );
+        if(tin.length == 9) {
+          tin = '${tin.substring(0, 3)}-${tin.substring(3, 6)}-${tin.substring(6, 9)}';
+        }
       }
     }
 
@@ -512,16 +514,18 @@ class _EditProfilePageState extends State<EditProfilePage> {
               return null;
             }
 
-            final tin = value.trim().replaceAll('-', '');
+            // final tin = value.trim().replaceAll('-', '');
 
-            if (tin.length > 10) {
-              return 'TIN number cannot exceed 10 characters';
+            final tin = value.replaceAll(RegExp(r'[-\s]'), '');
+
+            if (tin.length > 9) {
+              return 'TIN number cannot exceed 9 characters';
             }
 
             final regex = RegExp(r'^(\d{9}|255\d{9})$');
 
             if (!regex.hasMatch(tin)) {
-              return 'Invalid number format. Use XXXXXXXXX';
+              return 'Invalid TIN format. Use XXXXXXXXX';
             }
 
             return null;
@@ -759,7 +763,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
               return null;
             }
 
-            final tin = value.trim().replaceAll('-', '');
+            // final tin = value.trim().replaceAll('-', '');
+            final tin = value.replaceAll(RegExp(r'[-\s]'), '');
 
             if (tin.length > 10) {
               return 'TIN number cannot exceed 10 characters';
@@ -768,7 +773,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
             final regex = RegExp(r'^(\d{9}|255\d{9})$');
 
             if (!regex.hasMatch(tin)) {
-              return 'Invalid number format. Use XXXXXXXXX';
+              return 'Invalid TIN format. Use XXXXXXXXX';
             }
 
             return null;
