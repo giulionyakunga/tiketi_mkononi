@@ -1343,11 +1343,11 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
                             },
                           ),
 
-                          if (route.bookedSeats == 0)
+                          if (route.numberOfBookedSeats == 0)
                           InkWell(
                             onTap: () {
                               // Check if booking has started                              
-                              if (route.bookedSeats == 0) {
+                              if (route.numberOfBookedSeats == 0) {
                                 // Show error dialog - booking already started
                                 showDialog(
                                   context: context,

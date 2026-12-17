@@ -17,7 +17,7 @@ class BusRoute {
   double ticketPrice;
   double totalCollection;
   int availableSeats;
-  int bookedSeats;
+  int numberOfBookedSeats;
   final String status;
   final Bus? bus;
   final Company? company;
@@ -39,7 +39,7 @@ class BusRoute {
     required this.ticketPrice,
     required this.totalCollection,
     required this.availableSeats,
-    required this.bookedSeats,
+    required this.numberOfBookedSeats,
     required this.status,
     required this.bus,
     required this.company,
@@ -63,7 +63,7 @@ class BusRoute {
       ticketPrice: (json['ticket_price'] ?? 0).toDouble(),
       totalCollection: (json['total_collection'] ?? 0).toDouble(),
       availableSeats: json['available_seats'] ?? 0,
-      bookedSeats: json['booked_seats'] ?? 0,
+      numberOfBookedSeats: json['number_of_booked_seats'] ?? 0,
       status: json['status'] ?? '',
       bus: json['bus'] != null ? Bus.fromJson(json['bus']) : null,
       company: json['company'] != null ? Company.fromJson(json['company']) : null,
