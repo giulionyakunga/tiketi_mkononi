@@ -43,6 +43,10 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
   final TextEditingController _searchController = TextEditingController();
   bool _isSearchBarVisible = false;
 
+  final ScrollController _dateStripController = ScrollController();
+  DateTime _stripMonth = DateTime(DateTime.now().year, DateTime.now().month, 1); // month shown in the strip
+  DateTime? _stripSyncedDate; // lets the strip follow the calendar button
+  static const double _dayChipExtent = 48; // chip width 52 + gap 8
 
   final _originController = TextEditingController();
   final _destinationController = TextEditingController();
@@ -158,7 +162,6 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
       ),
     );
   }
-
 
   void _onSearchChanged() {
     setState(() {
@@ -318,6 +321,177 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
     }
   }
 
+
+  bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+
+  void _scrollDateStripToSelected() {
+    if (!_dateStripController.hasClients) return;
+    final inMonth = _selectedDate.year == _stripMonth.year &&
+        _selectedDate.month == _stripMonth.month;
+    final index = inMonth ? _selectedDate.day - 1 : 0;
+    final position = _dateStripController.position;
+    final target = index * _dayChipExtent -
+        position.viewportDimension / 2 +
+        _dayChipExtent / 2;
+    _dateStripController.animateTo(
+      target.clamp(0.0, position.maxScrollExtent).toDouble(),
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
+  }
+
+  void _changeStripMonth(int delta) {
+    setState(() {
+      _stripMonth = DateTime(_stripMonth.year, _stripMonth.month + delta, 1);
+    });
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _scrollDateStripToSelected());
+  }
+
+  void _pickDateFromStrip(DateTime day) {
+    if (_sameDay(day, _selectedDate)) return;
+    setState(() {
+      _selectedDate = day;
+    });
+    _fetchBusRoutes();
+  }
+
+  Widget _buildDateStrip() {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    // Follow date changes made elsewhere (e.g. the calendar button at the top)
+    if (_stripSyncedDate == null || !_sameDay(_stripSyncedDate!, _selectedDate)) {
+      _stripSyncedDate = _selectedDate;
+      _stripMonth = DateTime(_selectedDate.year, _selectedDate.month, 1);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollDateStripToSelected());
+    }
+
+    // Same limits as your _selectDate date picker
+    final firstDate = DateTime(2025, 1, 1);
+    final lastDate = DateTime.now().add(const Duration(days: 365));
+    final canGoBack = _stripMonth.isAfter(firstDate);
+    final canGoForward = DateTime(_stripMonth.year, _stripMonth.month + 1, 1).isBefore(lastDate);
+    final daysInMonth = DateTime(_stripMonth.year, _stripMonth.month + 1, 0).day;
+    final today = DateTime.now();
+
+    Widget arrow(IconData icon, bool enabled, VoidCallback onTap) => Material(
+      color: enabled ? Colors.teal : Colors.grey.shade400,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: enabled ? onTap : null,
+        child: SizedBox(
+          width: 28,
+          height: 28,
+          child: Icon(icon, size: 20, color: Colors.white),
+        ),
+      ),
+    );
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        color: theme.scaffoldBackgroundColor,
+        border:
+            Border(bottom: BorderSide(color: Colors.grey.withOpacity(0.25))),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              arrow(Icons.chevron_left, canGoBack, () => _changeStripMonth(-1)),
+              SizedBox(
+                width: 170,
+                child: Text(
+                  DateFormat('MMMM yyyy').format(_stripMonth),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+              ),
+              arrow(Icons.chevron_right, canGoForward,
+                  () => _changeStripMonth(1)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          SizedBox(
+            height: 45,
+            child: ListView.builder(
+              controller: _dateStripController,
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              itemCount: daysInMonth,
+              itemBuilder: (context, i) {
+                final day =
+                    DateTime(_stripMonth.year, _stripMonth.month, i + 1);
+                final selected = _sameDay(day, _selectedDate);
+                final isToday = _sameDay(day, today);
+                final outOfRange = day.isBefore(firstDate) || day.isAfter(lastDate);
+
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Opacity(
+                    opacity: outOfRange ? 0.4 : 1,
+                    child: Material(
+                      color: selected
+                          ? Colors.teal
+                          : (isDark
+                              ? Colors.grey.shade800
+                              : Colors.grey.shade200),
+                      borderRadius: BorderRadius.circular(12),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: outOfRange ? null : () => _pickDateFromStrip(day),
+                        child: Container(
+                          width: 40,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: (selected || isToday)
+                                  ? Colors.teal.shade800
+                                  : Colors.transparent,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                DateFormat('dd').format(day),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: selected ? Colors.white : null,
+                                ),
+                              ),
+                              Text(
+                                DateFormat('EEE').format(day),
+                                style: TextStyle(
+                                  fontSize: 8,
+                                  color: selected
+                                      ? Colors.white
+                                      : Colors.grey.shade600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -340,133 +514,163 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
         ],
       ),
 
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            if (_isLoading && _busRoutes.isEmpty)
-            const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SizedBox(height: 16),
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Loading routes...'),
-                ],
-              ),
-            ),
 
-            if(_error != '') 
-            Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.error_outline, size: 60, color: Colors.red.shade300),
-                  const SizedBox(height: 16),
-                  Text(_error),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: _fetchBusRoutes,
-                    child: const Text('Retry'),
-                  ),
-                ],
-              ),
-            ),
 
-            if (!_isLoading && _busRoutes.isEmpty)
-            Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(30),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.bus_alert,
-                      size: 80,
-                      color: Colors.grey.shade400,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    AppLocalizations.of(context)!.noBusRoutesYet,
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.teal,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    AppLocalizations.of(context)!.busRoutesYouAddWillAppearHere,
-                    style: TextStyle(fontSize: 16, color: Colors.grey),
-                  ),
-                ],
-              ),
-            ),
 
-            if (_busRoutes.isNotEmpty)
-              _buildRoutesList(),
-          ],
-        ),
-      ),
+
+
+
+
+
+          body: Column(
+            children: [
+              _buildDateStrip(), // ← new
+              Expanded( // ← new
+                child: RefreshIndicator(
+                  onRefresh: _fetchBusRoutes,
+                  color: Colors.teal,
+                  backgroundColor: Colors.white,
+                  child: SingleChildScrollView( 
+                    child: Column(
+                      children: [
+                        if (_isLoading && _busRoutes.isEmpty)
+                        const Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              SizedBox(height: 16),
+                              CircularProgressIndicator(),
+                              SizedBox(height: 16),
+                              Text('Loading routes...'),
+                            ],
+                          ),
+                        ),
+
+                        if(_error != '') 
+                        Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.error_outline, size: 60, color: Colors.red.shade300),
+                              const SizedBox(height: 16),
+                              Text(_error),
+                              const SizedBox(height: 16),
+                              ElevatedButton(
+                                onPressed: _fetchBusRoutes,
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        if (!_isLoading && _busRoutes.isEmpty)
+                        Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(30),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade100,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.bus_alert,
+                                  size: 80,
+                                  color: Colors.grey.shade400,
+                                ),
+                              ),
+                              const SizedBox(height: 24),
+                              Text(
+                                AppLocalizations.of(context)!.noBusRoutesYet,
+                                style: TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.teal,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                AppLocalizations.of(context)!.busRoutesYouAddWillAppearHere,
+                                style: TextStyle(fontSize: 16, color: Colors.grey),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        if (_busRoutes.isNotEmpty)
+                        _buildRoutesList(),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+      
+
+
+
+
+
+
+
+      
 
       floatingActionButton: Column(
-  mainAxisSize: MainAxisSize.min,
-  crossAxisAlignment: CrossAxisAlignment.end,
-  children: [
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
 
-    // ➕ Add Button (Primary)
-    FloatingActionButton.extended(
-      heroTag: "addBtn",
-      backgroundColor: Colors.teal,
-      tooltip: "Add Bus Route",
-      onPressed: () async {
-        await Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => AddBusRoutePage(
-              userId: widget.userId,
-              companyId: widget.companyId,
-              companyName: widget.companyName,
-              userName: widget.userName,
-              userPhoneNumber: widget.userPhoneNumber,
-              isReplacableScreen: true, refreshMethod: _fetchBusRoutes,
+          // ➕ Add Button (Primary)
+          FloatingActionButton.extended(
+            heroTag: "addBtn",
+            backgroundColor: Colors.teal,
+            tooltip: "Add Bus Route",
+            onPressed: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => AddBusRoutePage(
+                    userId: widget.userId,
+                    companyId: widget.companyId,
+                    companyName: widget.companyName,
+                    userName: widget.userName,
+                    userPhoneNumber: widget.userPhoneNumber,
+                    isReplacableScreen: true, refreshMethod: _fetchBusRoutes,
+                  ),
+                ),
+              );
+              _fetchBusRoutes();
+            },
+            icon: const Icon(Icons.add, color: Colors.white),
+            label: const Text(
+              "Add",
+              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
             ),
           ),
-        );
-        _fetchBusRoutes();
-      },
-      icon: const Icon(Icons.add, color: Colors.white),
-      label: const Text(
-        "Add",
-        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+
+          const SizedBox(height: 12),
+
+          // 🔍 Search Button
+          FloatingActionButton(
+            heroTag: "searchBtn",
+            backgroundColor: Colors.grey.shade800,
+            mini: true,
+            tooltip: "Search",
+            onPressed: () {
+              setState(() {
+                _isSearchBarVisible = !_isSearchBarVisible;
+                _searchController.clear();
+                _onSearchChanged();
+              });
+            },
+            child: const Icon(Icons.search, color: Colors.white),
+          ),
+          
+        ],
       ),
-    ),
-
-    const SizedBox(height: 12),
-
-    // 🔍 Search Button
-    FloatingActionButton(
-      heroTag: "searchBtn",
-      backgroundColor: Colors.grey.shade800,
-      mini: true,
-      tooltip: "Search",
-      onPressed: () {
-        setState(() {
-          _isSearchBarVisible = !_isSearchBarVisible;
-          _searchController.clear();
-          _onSearchChanged();
-        });
-      },
-      child: const Icon(Icons.search, color: Colors.white),
-    ),
-    
-  ],
-),
       
     );
   }
@@ -674,7 +878,6 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
       ).toList();
     }
 
-
     if (filteredBusRoutes.isEmpty) {
       return 
        Center(
@@ -696,626 +899,617 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
             );
     }
 
-    return RefreshIndicator(
-      onRefresh: () async {
-        _fetchBusRoutes();
-      },
-      color: Colors.teal,
-      child: ListView.builder(
-        shrinkWrap: true,  // Add this
-        physics: const NeverScrollableScrollPhysics(),  // Add this to disable internal scrolling
-        padding: const EdgeInsets.all(16),
-        itemCount: filteredBusRoutes.length,
-        itemBuilder: (context, index) {
-          final route = filteredBusRoutes[index];
+    return ListView.builder(
+      shrinkWrap: true,  // Add this
+      physics: const NeverScrollableScrollPhysics(),  // Add this to disable internal scrolling
+      padding: const EdgeInsets.all(16),
+      itemCount: filteredBusRoutes.length,
+      itemBuilder: (context, index) {
+        final route = filteredBusRoutes[index];
 
-          return Card(
-            elevation: 2,
-            margin: const EdgeInsets.only(bottom: 6),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide.none,
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: Material(
-                color: Colors.white,
-                child: InkWell(
-                  onTap: () async {
-                    debugPrint('Selected route: ${route.from} → ${route.to}');
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => BusTicketsCheckoutPage( 
-                          userId: widget.userId,
-                          role: widget.role,
-                          tin: widget.tin,
-                          token: widget.token,
-                          companyId: widget.companyId,
-                          companyName: widget.companyName,
-                          busRoute: route,
-                          refreshMethod: () {},
-                        ),
-                      )
-                    );
-                    _fetchBusRoutes();
-                  },
-                  splashColor: Colors.teal.withOpacity(0.1),
-                  highlightColor: Colors.teal.withOpacity(0.05),
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        /// COMPANY NAME & BUS TYPE
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Colors.teal.shade50,
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: Colors.teal.shade200),
-                              ),
-                              child: Text(
-                                route.company!.name,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.teal.shade800,
-                                  letterSpacing: -0.2,
-                                ),
-                              ),
+        return Card(
+          elevation: 2,
+          margin: const EdgeInsets.only(bottom: 6),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide.none,
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: Material(
+              color: Colors.white,
+              child: InkWell(
+                onTap: () async {
+                  debugPrint('Selected route: ${route.from} → ${route.to}');
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => BusTicketsCheckoutPage( 
+                        userId: widget.userId,
+                        role: widget.role,
+                        tin: widget.tin,
+                        token: widget.token,
+                        companyId: widget.companyId,
+                        companyName: widget.companyName,
+                        busRoute: route,
+                        refreshMethod: () {},
+                      ),
+                    )
+                  );
+                  _fetchBusRoutes();
+                },
+                splashColor: Colors.teal.withOpacity(0.1),
+                highlightColor: Colors.teal.withOpacity(0.05),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      /// COMPANY NAME & BUS TYPE
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.teal.shade50,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: Colors.teal.shade200),
                             ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Colors.grey.shade100,
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: Colors.grey.shade300),
-                              ),
-                              child: Text(
-                                route.bus!.name,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.grey.shade700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-
-                        /// BUS MODEL & PLATE NUMBER
-                        Row(
-                          children: [
-                            Icon(Icons.directions_bus, size: 14, color: Colors.grey.shade600),
-                            const SizedBox(width: 6),
-                            Text(
-                              route.bus?.type ?? "bus type",
-                              overflow: TextOverflow.ellipsis, 
+                            child: Text(
+                              route.company!.name,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 11, 
-                                color: Colors.grey.shade600,
-                                fontWeight: FontWeight.w500,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.teal.shade800,
+                                letterSpacing: -0.2,
                               ),
                             ),
-                            const SizedBox(width: 12),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: Colors.amber.shade50,
-                                borderRadius: BorderRadius.circular(4),
-                                border: Border.all(color: Colors.amber.shade200),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade100,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: Colors.grey.shade300),
+                            ),
+                            child: Text(
+                              route.bus!.name,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.grey.shade700,
                               ),
-                              child: Text(
-                                route.bus!.registrationNumber,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.amber.shade800,
-                                  letterSpacing: 0.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+
+                      /// BUS MODEL & PLATE NUMBER
+                      Row(
+                        children: [
+                          Icon(Icons.directions_bus, size: 14, color: Colors.grey.shade600),
+                          const SizedBox(width: 6),
+                          Text(
+                            route.bus?.type ?? "bus type",
+                            overflow: TextOverflow.ellipsis, 
+                            style: TextStyle(
+                              fontSize: 11, 
+                              color: Colors.grey.shade600,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: Colors.amber.shade50,
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(color: Colors.amber.shade200),
+                            ),
+                            child: Text(
+                              route.bus!.registrationNumber,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.amber.shade800,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),                        
+
+                      /// ROUTE (FROM → TO)
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade50,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  route.from,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.teal.shade900,
+                                  ),
                                 ),
+                                Text(
+                                  route.startingPoint,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: Colors.grey.shade500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.teal.shade100,
+                                borderRadius: BorderRadius.circular(20),
                               ),
+                              child: Icon(Icons.arrow_forward, size: 16, color: Colors.teal.shade700),
+                            ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  route.to,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.teal.shade900,
+                                  ),
+                                ),
+                                Text(
+                                  route.finalPoint,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: Colors.grey.shade500,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),                        
+                      ),
+                      const SizedBox(height: 6),
 
-                        /// ROUTE (FROM → TO)
-                        Container(
-                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade50,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Column(
+                      /// TIME INFORMATION (DEPARTURE & ARRIVAL)
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade50,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.grey.shade200),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    route.from,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.teal.shade900,
-                                    ),
-                                  ),
-                                  Text(
-                                    route.startingPoint,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      color: Colors.grey.shade500,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.teal.shade100,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Icon(Icons.arrow_forward, size: 16, color: Colors.teal.shade700),
-                              ),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    route.to,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.teal.shade900,
-                                    ),
-                                  ),
-                                  Text(
-                                    route.finalPoint,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      color: Colors.grey.shade500,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-
-                        /// TIME INFORMATION (DEPARTURE & ARRIVAL)
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade50,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.grey.shade200),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Icon(Icons.departure_board, size: 16, color: Colors.teal.shade700),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          AppLocalizations.of(context)!.departure.toUpperCase(),
-                                          style: TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w600,
-                                            color: Colors.grey.shade500,
-                                            letterSpacing: 0.5,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      route.departureTime,
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.teal.shade800,
-                                      ),
-                                    ),
-                                    Text(
-                                      '(${getTimeOfDay(route.departureTime)})',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        color: Colors.grey.shade600,
-                                      ),
-                                    ),
-                                    Text(
-                                      route.departureDate,
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        color: Colors.grey.shade600,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Container(
-                                margin: const EdgeInsets.symmetric(horizontal: 8),
-                                child: Column(
-                                  children: [
-                                    Text(
-                                      'VIA ${route.via}',
-                                      style: TextStyle(
-                                        fontSize: 9,
-                                        color: Colors.green.shade600,
-                                        fontWeight: FontWeight.w500
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: Colors.orange.shade100,
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: Text(
-                                        '${calculateDurationDetailed(departureDate: route.departureDate, departureTime: route.departureTime, arrivalDate: route.arrivalDate, arrivalTime: route.arrivalTime)}',
-                                        overflow: TextOverflow.ellipsis,
+                                  Row(
+                                    children: [
+                                      Icon(Icons.departure_board, size: 16, color: Colors.teal.shade700),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        AppLocalizations.of(context)!.departure.toUpperCase(),
                                         style: TextStyle(
                                           fontSize: 10,
-                                          fontWeight: FontWeight.w700,
-                                          color: Colors.orange.shade800,
+                                          fontWeight: FontWeight.w600,
+                                          color: Colors.grey.shade500,
+                                          letterSpacing: 0.5,
                                         ),
                                       ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    route.departureTime,
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.teal.shade800,
                                     ),
-                                  ],
+                                  ),
+                                  Text(
+                                    '(${getTimeOfDay(route.departureTime)})',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: Colors.grey.shade600,
+                                    ),
+                                  ),
+                                  Text(
+                                    route.departureDate,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: Colors.grey.shade600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 8),
+                              child: Column(
+                                children: [
+                                  Text(
+                                    'VIA ${route.via}',
+                                    style: TextStyle(
+                                      fontSize: 9,
+                                      color: Colors.green.shade600,
+                                      fontWeight: FontWeight.w500
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: Colors.orange.shade100,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      '${calculateDurationDetailed(departureDate: route.departureDate, departureTime: route.departureTime, arrivalDate: route.arrivalDate, arrivalTime: route.arrivalTime)}',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.orange.shade800,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        AppLocalizations.of(context)!.arrival.toUpperCase(),
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w600,
+                                          color: Colors.grey.shade500,
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Icon(Icons.flag, size: 16, color: Colors.teal.shade700),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    route.arrivalTime,
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.teal.shade800,
+                                    ),
+                                  ),
+                                  Text(
+                                    '(${getTimeOfDay(route.arrivalTime)})',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: Colors.grey.shade600,
+                                    ),
+                                  ),
+                                  Text(
+                                    route.arrivalDate,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: Colors.grey.shade600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+
+                      /// AVAILABLE SEATS & PRICE
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: route.availableSeats == 0 ? Colors.red.shade50 : Colors.grey.shade50,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: route.availableSeats == 0 ? Colors.red.shade200 : Colors.grey.shade200,
                                 ),
                               ),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.end,
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.event_seat,
+                                    size: 18,
+                                    color: route.availableSeats == 0 ? Colors.red.shade700 : Colors.teal.shade700,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          AppLocalizations.of(context)!.arrival.toUpperCase(),
+                                          AppLocalizations.of(context)!.availableSeats,
+                                          style: TextStyle( 
+                                            fontSize: 10,
+                                            color: Colors.grey.shade600,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                        Text(
+                                          route.availableSeats == 0 ? "SOLD OUT" : "${route.availableSeats} seats left",
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 13,
+                                            color: route.availableSeats == 0 ? Colors.red.shade700 : Colors.teal.shade800,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.centerLeft,
+                                  end: Alignment.centerRight,
+                                  colors: [Colors.teal.shade50, Colors.teal.shade100],
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(Icons.currency_franc, size: 18, color: Colors.teal.shade700),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          AppLocalizations.of(context)!.pricePerSeat,
                                           style: TextStyle(
                                             fontSize: 10,
-                                            fontWeight: FontWeight.w600,
-                                            color: Colors.grey.shade500,
-                                            letterSpacing: 0.5,
+                                            color: Colors.teal.shade600,
+                                            fontWeight: FontWeight.w500,
                                           ),
                                         ),
-                                        const SizedBox(width: 4),
-                                        Icon(Icons.flag, size: 16, color: Colors.teal.shade700),
+                                        Text(
+                                          "TZS ${NumberFormat('#,##0').format(route.ticketPrice)}",
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 13,
+                                            color: Colors.teal.shade800,
+                                          ),
+                                        ),
                                       ],
                                     ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      route.arrivalTime,
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.teal.shade800,
-                                      ),
-                                    ),
-                                    Text(
-                                      '(${getTimeOfDay(route.arrivalTime)})',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        color: Colors.grey.shade600,
-                                      ),
-                                    ),
-                                    Text(
-                                      route.arrivalDate,
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        color: Colors.grey.shade600,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
 
-                        /// AVAILABLE SEATS & PRICE
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                                decoration: BoxDecoration(
-                                  color: route.availableSeats == 0 ? Colors.red.shade50 : Colors.grey.shade50,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: route.availableSeats == 0 ? Colors.red.shade200 : Colors.grey.shade200,
-                                  ),
+                      if(widget.userId == route.userId)
+                      /// DELETE ICON - Bottom Right
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          IconButton(
+                            icon: Icon(Icons.info, color: Colors.teal, size: 20),
+                            onPressed: () {
+                              showModalBottomSheet(
+                                context: context,
+                                isScrollControlled: true,
+                                shape: const RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
                                 ),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      Icons.event_seat,
-                                      size: 18,
-                                      color: route.availableSeats == 0 ? Colors.red.shade700 : Colors.teal.shade700,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            AppLocalizations.of(context)!.availableSeats,
-                                            style: TextStyle( 
-                                              fontSize: 10,
-                                              color: Colors.grey.shade600,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                          Text(
-                                            route.availableSeats == 0 ? "SOLD OUT" : "${route.availableSeats} seats left",
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.w800,
-                                              fontSize: 13,
-                                              color: route.availableSeats == 0 ? Colors.red.shade700 : Colors.teal.shade800,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.centerLeft,
-                                    end: Alignment.centerRight,
-                                    colors: [Colors.teal.shade50, Colors.teal.shade100],
-                                  ),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.currency_franc, size: 18, color: Colors.teal.shade700),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            AppLocalizations.of(context)!.pricePerSeat,
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              color: Colors.teal.shade600,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                          Text(
-                                            "TZS ${NumberFormat('#,##0').format(route.ticketPrice)}",
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.w800,
-                                              fontSize: 13,
-                                              color: Colors.teal.shade800,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
+                                builder: (context) => _buildDetailsPanel(route), 
+                              );
+                            },
+                          ),
 
-                        if(widget.userId == route.userId)
-                        /// DELETE ICON - Bottom Right
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            IconButton(
-                              icon: Icon(Icons.info, color: Colors.teal, size: 20),
-                              onPressed: () {
-                                showModalBottomSheet(
+                          if (route.bookedSeats == 0)
+                          InkWell(
+                            onTap: () {
+                              // Check if booking has started                              
+                              if (route.bookedSeats == 0) {
+                                // Show error dialog - booking already started
+                                showDialog(
                                   context: context,
-                                  isScrollControlled: true,
-                                  shape: const RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
-                                  ),
-                                  builder: (context) => _buildDetailsPanel(route), 
-                                );
-                              },
-                            ),
-
-                            InkWell(
-                              onTap: () {
-                                // Check if booking has started
-                                final int totalSeats = route.bus!.seatsPerRow * route.bus!.numberOfSeatRows;
-                                final bool hasStartedBooking = route.availableSeats != totalSeats;
-                                
-                                if (hasStartedBooking) {
-                                  // Show error dialog - booking already started
-                                  showDialog(
-                                    context: context,
-                                    builder: (BuildContext context) => AlertDialog(
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(16),
-                                      ),
-                                      title: Row(
-                                        children: [
-                                          Icon(Icons.warning_amber_rounded, color: Colors.red.shade700, size: 28),
-                                          const SizedBox(width: 12),
-                                          Expanded(  // ← This constrains the text
-                                            child: Text(
-                                              'Cannot Delete Route',
-                                              style: TextStyle(fontWeight: FontWeight.bold),
-                                              overflow: TextOverflow.ellipsis, // Optional: adds ... if still too long
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      content: const Text(
-                                        'This route cannot be removed because passengers have already started booking seats.',
-                                        style: TextStyle(fontSize: 14),
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () => Navigator.pop(context),
-                                          style: TextButton.styleFrom(
-                                            foregroundColor: Colors.teal.shade700,
-                                          ),
-                                          child: const Text('OK'),
-                                        ),
-                                      ],
+                                  builder: (BuildContext context) => AlertDialog(
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
                                     ),
-                                  );
-                                } else {
-                                  // Show confirmation dialog for deletion
-                                  showDialog(
-                                    context: context,
-                                    builder: (BuildContext context) => AlertDialog(
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(16),
-                                      ),
-                                      title: Row(
-                                        children: [
-                                          Icon(Icons.delete_outline, color: Colors.red.shade700, size: 28),
-                                          const SizedBox(width: 12),
-                                          const Text(
-                                            'Delete Route',
+                                    title: Row(
+                                      children: [
+                                        Icon(Icons.warning_amber_rounded, color: Colors.red.shade700, size: 28),
+                                        const SizedBox(width: 12),
+                                        Expanded(  // ← This constrains the text
+                                          child: Text(
+                                            'Cannot Delete Route',
                                             style: TextStyle(fontWeight: FontWeight.bold),
+                                            overflow: TextOverflow.ellipsis, // Optional: adds ... if still too long
                                           ),
-                                        ],
-                                      ),
-                                      content: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          const Text(
-                                            'Are you sure you want to delete this route?',
-                                            style: TextStyle(fontSize: 14),
-                                          ),
-                                          const SizedBox(height: 12),
-                                          Container(
-                                            padding: const EdgeInsets.all(12),
-                                            decoration: BoxDecoration(
-                                              color: Colors.grey.shade50,
-                                              borderRadius: BorderRadius.circular(8),
-                                              border: Border.all(color: Colors.grey.shade200),
-                                            ),
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  '${route.from} → ${route.to}',
-                                                  style: TextStyle(
-                                                    fontWeight: FontWeight.bold,
-                                                    color: Colors.teal.shade800,
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 4),
-                                                Text(
-                                                  'Date: ${route.departureDate} at ${route.departureTime}',
-                                                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          const SizedBox(height: 12),
-                                          const Text(
-                                            'This action cannot be undone.',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: Colors.red,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () => Navigator.pop(context),
-                                          style: TextButton.styleFrom(
-                                            foregroundColor: Colors.grey.shade700,
-                                          ),
-                                          child: const Text('CANCEL'),
-                                        ),
-                                        ElevatedButton(
-                                          onPressed: () {
-                                            // Close dialog
-                                            Navigator.pop(context);
-
-                                            debugPrint('Delete route: ${route.id}');
-                                            deleteRoute(route.id);
-                                          },
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: Colors.red.shade700,
-                                            foregroundColor: Colors.white,
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius: BorderRadius.circular(8),
-                                            ),
-                                          ),
-                                          child: const Text('DELETE'),
                                         ),
                                       ],
                                     ),
-                                  );
-                                }
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: Colors.red.shade50,
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: Colors.red.shade200),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.delete_outline, color: Colors.red.shade700, size: 18),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      AppLocalizations.of(context)!.deleteRoute,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: Colors.red.shade700,
-                                      ),
+                                    content: const Text(
+                                      'This route cannot be removed because passengers have already started booking seats.',
+                                      style: TextStyle(fontSize: 14),
                                     ),
-                                  ],
-                                ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(context),
+                                        style: TextButton.styleFrom(
+                                          foregroundColor: Colors.teal.shade700,
+                                        ),
+                                        child: const Text('OK'),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              } else {
+                                // Show confirmation dialog for deletion
+                                showDialog(
+                                  context: context,
+                                  builder: (BuildContext context) => AlertDialog(
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    title: Row(
+                                      children: [
+                                        Icon(Icons.delete_outline, color: Colors.red.shade700, size: 28),
+                                        const SizedBox(width: 12),
+                                        const Text(
+                                          'Delete Route',
+                                          style: TextStyle(fontWeight: FontWeight.bold),
+                                        ),
+                                      ],
+                                    ),
+                                    content: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Text(
+                                          'Are you sure you want to delete this route?',
+                                          style: TextStyle(fontSize: 14),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        Container(
+                                          padding: const EdgeInsets.all(12),
+                                          decoration: BoxDecoration(
+                                            color: Colors.grey.shade50,
+                                            borderRadius: BorderRadius.circular(8),
+                                            border: Border.all(color: Colors.grey.shade200),
+                                          ),
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                '${route.from} → ${route.to}',
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.teal.shade800,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                'Date: ${route.departureDate} at ${route.departureTime}',
+                                                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        const Text(
+                                          'This action cannot be undone.',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.red,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(context),
+                                        style: TextButton.styleFrom(
+                                          foregroundColor: Colors.grey.shade700,
+                                        ),
+                                        child: const Text('CANCEL'),
+                                      ),
+                                      ElevatedButton(
+                                        onPressed: () {
+                                          // Close dialog
+                                          Navigator.pop(context);
+
+                                          debugPrint('Delete route: ${route.id}');
+                                          deleteRoute(route.id);
+                                        },
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: Colors.red.shade700,
+                                          foregroundColor: Colors.white,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                        ),
+                                        child: const Text('DELETE'),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: Colors.red.shade50,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: Colors.red.shade200),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.delete_outline, color: Colors.red.shade700, size: 18),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    AppLocalizations.of(context)!.deleteRoute,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.red.shade700,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
-                        ),
-
-                      ],
-                    ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 

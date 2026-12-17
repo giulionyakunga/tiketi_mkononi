@@ -59,6 +59,11 @@ class _ConsignmentsPageState extends State<ConsignmentsPage> {
   final TextEditingController _searchController = TextEditingController();
   bool _isSearchBarVisible = false;
 
+  final ScrollController _dateStripController = ScrollController();
+  DateTime _stripMonth = DateTime(DateTime.now().year, DateTime.now().month, 1); // month shown in the strip
+  DateTime? _stripSyncedDate; // lets the strip follow the calendar button
+  static const double _dayChipExtent = 48; // chip width 52 + gap 8
+
   @override
   void initState() {
     super.initState();
@@ -78,6 +83,7 @@ class _ConsignmentsPageState extends State<ConsignmentsPage> {
   @override
   void dispose() {
     _searchController.dispose();
+    _dateStripController.dispose();
     super.dispose();
   }
 
@@ -290,6 +296,177 @@ class _ConsignmentsPageState extends State<ConsignmentsPage> {
     }
   }
 
+
+  bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+
+  void _scrollDateStripToSelected() {
+    if (!_dateStripController.hasClients) return;
+    final inMonth = _selectedDate.year == _stripMonth.year &&
+        _selectedDate.month == _stripMonth.month;
+    final index = inMonth ? _selectedDate.day - 1 : 0;
+    final position = _dateStripController.position;
+    final target = index * _dayChipExtent -
+        position.viewportDimension / 2 +
+        _dayChipExtent / 2;
+    _dateStripController.animateTo(
+      target.clamp(0.0, position.maxScrollExtent).toDouble(),
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
+  }
+
+  void _changeStripMonth(int delta) {
+    setState(() {
+      _stripMonth = DateTime(_stripMonth.year, _stripMonth.month + delta, 1);
+    });
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _scrollDateStripToSelected());
+  }
+
+  void _pickDateFromStrip(DateTime day) {
+    if (_sameDay(day, _selectedDate)) return;
+    setState(() {
+      _selectedDate = day;
+    });
+    _fetchConsignments();
+  }
+
+  Widget _buildDateStrip() {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    // Follow date changes made elsewhere (e.g. the calendar button at the top)
+    if (_stripSyncedDate == null || !_sameDay(_stripSyncedDate!, _selectedDate)) {
+      _stripSyncedDate = _selectedDate;
+      _stripMonth = DateTime(_selectedDate.year, _selectedDate.month, 1);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollDateStripToSelected());
+    }
+
+    // Same limits as your _selectDate date picker
+    final firstDate = DateTime(2025, 1, 1);
+    final lastDate = DateTime.now().add(const Duration(days: 365));
+    final canGoBack = _stripMonth.isAfter(firstDate);
+    final canGoForward = DateTime(_stripMonth.year, _stripMonth.month + 1, 1).isBefore(lastDate);
+    final daysInMonth = DateTime(_stripMonth.year, _stripMonth.month + 1, 0).day;
+    final today = DateTime.now();
+
+    Widget arrow(IconData icon, bool enabled, VoidCallback onTap) => Material(
+      color: enabled ? Colors.teal : Colors.grey.shade400,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: enabled ? onTap : null,
+        child: SizedBox(
+          width: 28,
+          height: 28,
+          child: Icon(icon, size: 20, color: Colors.white),
+        ),
+      ),
+    );
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        color: theme.scaffoldBackgroundColor,
+        border:
+            Border(bottom: BorderSide(color: Colors.grey.withOpacity(0.25))),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              arrow(Icons.chevron_left, canGoBack, () => _changeStripMonth(-1)),
+              SizedBox(
+                width: 170,
+                child: Text(
+                  DateFormat('MMMM yyyy').format(_stripMonth),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+              ),
+              arrow(Icons.chevron_right, canGoForward,
+                  () => _changeStripMonth(1)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          SizedBox(
+            height: 45,
+            child: ListView.builder(
+              controller: _dateStripController,
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              itemCount: daysInMonth,
+              itemBuilder: (context, i) {
+                final day =
+                    DateTime(_stripMonth.year, _stripMonth.month, i + 1);
+                final selected = _sameDay(day, _selectedDate);
+                final isToday = _sameDay(day, today);
+                final outOfRange = day.isBefore(firstDate) || day.isAfter(lastDate);
+
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Opacity(
+                    opacity: outOfRange ? 0.4 : 1,
+                    child: Material(
+                      color: selected
+                          ? Colors.teal
+                          : (isDark
+                              ? Colors.grey.shade800
+                              : Colors.grey.shade200),
+                      borderRadius: BorderRadius.circular(12),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: outOfRange ? null : () => _pickDateFromStrip(day),
+                        child: Container(
+                          width: 40,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: (selected || isToday)
+                                  ? Colors.teal.shade800
+                                  : Colors.transparent,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                DateFormat('dd').format(day),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: selected ? Colors.white : null,
+                                ),
+                              ),
+                              Text(
+                                DateFormat('EEE').format(day),
+                                style: TextStyle(
+                                  fontSize: 8,
+                                  color: selected
+                                      ? Colors.white
+                                      : Colors.grey.shade600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -326,35 +503,42 @@ class _ConsignmentsPageState extends State<ConsignmentsPage> {
         ],
       ),
 
-      body: Stack(
+      body: Column(
         children: [
+          _buildDateStrip(), // ← new
+          Expanded( // ← new
+            child: RefreshIndicator( 
+              onRefresh: _fetchConsignments,
+              color: Colors.teal,
+              backgroundColor: Colors.white,
+              child: Stack(
+                children: [
+                  _buildBody(),
+                
+                  if (_showDetails && _selectedConsignment != null) ...[
+                    
+                    /// This disables background clicks
+                    ModalBarrier(
+                      dismissible: true,
+                      onDismiss: () {
+                        setState(() {
+                          _showDetails = false;
+                          _selectedConsignment = null;
+                        });
+                      },
+                      color: Colors.black.withOpacity(0.2),
+                    ),
 
-          RefreshIndicator(
-            onRefresh: _fetchConsignments,
-            color: Colors.teal,
-            child: _buildBody(),
-          ),
-
-          if (_showDetails && _selectedConsignment != null) ...[
-            
-            /// This disables background clicks
-            ModalBarrier(
-              dismissible: true,
-              onDismiss: () {
-                setState(() {
-                  _showDetails = false;
-                  _selectedConsignment = null;
-                });
-              },
-              color: Colors.black.withOpacity(0.2),
+                    /// Details panel
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: _buildDetailsPanel(),
+                    ),
+                  ],
+                ],
+              ),
             ),
-
-            /// Details panel
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: _buildDetailsPanel(),
-            ),
-          ],
+          ), // ← new
         ],
       ),
 
@@ -969,12 +1153,12 @@ class _ConsignmentsPageState extends State<ConsignmentsPage> {
         if (_isSearchBarVisible) _buildSearchBar(isDarkMode, isLargeScreen),
 
         // FILTER BUTTONS
-        _buildTypeFilter(),
+        // _buildTypeFilter(),
 
         // Main Amount/Count
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(2),
           decoration: BoxDecoration(
             color: Colors.teal[50],
             borderRadius: BorderRadius.circular(12),
@@ -994,7 +1178,7 @@ class _ConsignmentsPageState extends State<ConsignmentsPage> {
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Text(
                 AppLocalizations.of(context)!.totalRevenue,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
