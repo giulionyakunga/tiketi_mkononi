@@ -1344,7 +1344,7 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
                           ),
 
                           if (route.numberOfBookedSeats == 0)
-                          InkWell(
+                          InkWell( 
                             onTap: () {
                               // Check if booking has started                              
                               if (route.numberOfBookedSeats == 0) {
