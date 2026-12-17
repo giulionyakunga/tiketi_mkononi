@@ -2470,7 +2470,7 @@ class _OrdersPageState extends State<OrdersPage> {
                       fontWeight: pw.FontWeight.bold,
                     ),
                   ),
-                ),
+                ), 
 
                 pw.Center(
                   child: pw.Text(
