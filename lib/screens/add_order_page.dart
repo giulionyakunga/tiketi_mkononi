@@ -31,6 +31,7 @@ import 'package:pdf/pdf.dart';
 class AddOrderPage extends StatefulWidget {
   final int userId;
   final int shopId;
+  final String tin;
   final String token;
   final String shopName;
   final String shopLocation;
@@ -41,7 +42,7 @@ class AddOrderPage extends StatefulWidget {
   final String? customerName;
   final String? customerPhoneNumber;
 
-  const AddOrderPage({super.key, required this.userId, required this.shopId, required this.token, required this.shopName, required this.shopLocation, required this.userName, required this.userPhoneNumber, required this.isReplacableScreen, required this.orderCount, this.customerName, this.customerPhoneNumber});
+  const AddOrderPage({super.key, required this.userId, required this.shopId, required this.tin, required this.token, required this.shopName, required this.shopLocation, required this.userName, required this.userPhoneNumber, required this.isReplacableScreen, required this.orderCount, this.customerName, this.customerPhoneNumber});
 
   @override
   State<AddOrderPage> createState() => _AddOrderPageState();
@@ -1207,9 +1208,8 @@ class _AddOrderPageState extends State<AddOrderPage> {
         if (textEditingValue.text.isEmpty) {
           return productsList;
         }
-        
-        return productsList.where((product) =>
-            (product.brand+ ' ' + product.name).toLowerCase().contains(textEditingValue.text.toLowerCase()));
+         
+        return productsList.where((product) => (product.brand+ ' ' + product.name).toLowerCase().contains(textEditingValue.text.toLowerCase()));
 
       },
 
@@ -1304,7 +1304,7 @@ class _AddOrderPageState extends State<AddOrderPage> {
 
                   return ListTile(
                     dense: true,
-                    title: Text('${option.brand} ${option.name} ${option.unit} - TSH ${NumberFormat('#,##0').format(option.price)}'),
+                    title: (option.price > 0) ? Text('${option.brand} ${option.name} ${option.unit} - TSH ${NumberFormat('#,##0').format(option.price)}') : Text('${option.brand} ${option.name} ${option.unit}'),
                     onTap: () => onSelected(option),
                   );
                 },
@@ -1647,6 +1647,54 @@ class _AddOrderPageState extends State<AddOrderPage> {
                   );
                 }
               }
+
+              if (value == 'my_orders') {
+                if(shop != null) {
+                  if(widget.isReplacableScreen) {
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => OrdersPage(
+                          userId: widget.userId,
+                          shopName: widget.shopName,
+                          shopLocation: widget.shopLocation,
+                          userName: widget.userName,
+                          userPhoneNumber: widget.userPhoneNumber, 
+                          role: role,
+                          token: widget.token,
+                          shop: shop!,
+                          shopId: widget.shopId,
+                          tin: widget.tin, 
+                        )
+                      ),
+                    ); 
+                  } else {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => OrdersPage(
+                          userId: widget.userId,
+                          shopName: widget.shopName,
+                          shopLocation: widget.shopLocation,
+                          userName: widget.userName,
+                          userPhoneNumber: widget.userPhoneNumber, 
+                          role: role,
+                          token: widget.token,
+                          shop: shop!,
+                          shopId: widget.shopId,
+                          tin: widget.tin, 
+                        )
+                      ),
+                    );
+                  }
+                } else {
+                  _fetchShop();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Shop not found, Please check your internet connection.')),
+                  );
+                }
+              }
+            
               if (value == 'reprint_receipt') {
                 if (_addedOrder != null) {
                   _printBluetoothReceipt(_addedOrder);
@@ -1671,6 +1719,11 @@ class _AddOrderPageState extends State<AddOrderPage> {
                 icon: Icons.store,
                 text: widget.shopName,
                 value: 'shop_info',
+              ),
+              _buildMenuItem(
+                icon: Icons.shopping_cart,
+                text: AppLocalizations.of(context)!.myOrders, 
+                value: 'my_orders', 
               ),
               _buildMenuItem(
                 icon: Icons.print,
@@ -2153,6 +2206,13 @@ class _AddOrderPageState extends State<AddOrderPage> {
       ),
     );
 
+    if(widget.tin.isNotEmpty && widget.tin.length > 8) {
+      bytes += generator.text(
+        "TIN: ${widget.tin}", 
+        styles: const PosStyles(align: PosAlign.center),
+      );
+    }
+
     bytes += generator.text(
       "Location: ${widget.shopLocation}",
       styles: const PosStyles(
@@ -2436,7 +2496,17 @@ class _AddOrderPageState extends State<AddOrderPage> {
                 ),
 
                 pw.Text(
-                  "Phone No: ${order.issuerPhoneNumber}",
+                  "Phone: ${order.issuerPhoneNumber}",
+                  style: pw.TextStyle(
+                    font: customFont,
+                    fontSize: 10,
+                    fontWeight: pw.FontWeight.normal,
+                  ),
+                ),
+
+                if(widget.tin.isNotEmpty && widget.tin.length > 8)
+                pw.Text(
+                  "TIN: ${widget.tin}",
                   style: pw.TextStyle(
                     font: customFont,
                     fontSize: 10,

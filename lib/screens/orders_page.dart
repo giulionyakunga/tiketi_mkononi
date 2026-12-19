@@ -29,6 +29,7 @@ import 'package:url_launcher/url_launcher.dart';  // Hide Excel's Border
 class OrdersPage extends StatefulWidget {
   final int userId;
   final int shopId;
+  final String tin;
   final String shopName;
   final String shopLocation;
   final String userName;
@@ -37,7 +38,7 @@ class OrdersPage extends StatefulWidget {
   final String token;
   final Shop shop;
 
-  const OrdersPage({super.key, required this.userId, required this.shopId, required this.shopName, required this.shopLocation, required this.userName, required this.userPhoneNumber, required this.role, required this.token, required this.shop});
+  const OrdersPage({super.key, required this.userId, required this.shopId, required this.tin, required this.shopName, required this.shopLocation, required this.userName, required this.userPhoneNumber, required this.role, required this.token, required this.shop});
 
   @override
   State<OrdersPage> createState() => _OrdersPageState();
@@ -765,6 +766,7 @@ class _OrdersPageState extends State<OrdersPage> {
             builder: (context) => AddOrderPage(
               userId: widget.userId,
               shopName: widget.shopName,
+              tin: widget.tin,
               shopLocation: widget.shopLocation,
               userName: widget.userName,
               userPhoneNumber: widget.userPhoneNumber,
@@ -1967,6 +1969,13 @@ class _OrdersPageState extends State<OrdersPage> {
       ),
     );
 
+    if(widget.tin.isNotEmpty && widget.tin.length > 8) {
+      bytes += generator.text(
+        "TIN: ${widget.tin}", 
+        styles: const PosStyles(align: PosAlign.center),
+      );
+    }
+
     bytes += generator.text(
       "Location: ${widget.shopLocation}",
       styles: const PosStyles(
@@ -2255,7 +2264,17 @@ class _OrdersPageState extends State<OrdersPage> {
                 ),
 
                 pw.Text(
-                  "Phone No: ${order.issuerPhoneNumber}",
+                  "Phone: ${order.issuerPhoneNumber}",
+                  style: pw.TextStyle(
+                    font: customFont,
+                    fontSize: 10,
+                    fontWeight: pw.FontWeight.normal,
+                  ),
+                ),
+
+                if(widget.tin.isNotEmpty && widget.tin.length > 8)
+                pw.Text(
+                  "TIN: ${widget.tin}",
                   style: pw.TextStyle(
                     font: customFont,
                     fontSize: 10,
@@ -2995,6 +3014,7 @@ class _OrdersPageState extends State<OrdersPage> {
                             builder: (context) => AddOrderPage(
                               userId: widget.userId,
                               shopName: widget.shopName,
+                              tin: widget.tin,
                               shopLocation: widget.shopLocation,
                               userName: widget.userName,
                               userPhoneNumber: widget.userPhoneNumber,

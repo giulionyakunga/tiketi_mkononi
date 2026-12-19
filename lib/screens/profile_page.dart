@@ -761,7 +761,7 @@ class _ProfilePageState extends State<ProfilePage> with WidgetsBindingObserver {
             await Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => ShopsPage(userId: userId, role: role, token: token, userName: userName, userPhoneNumber: userPhoneNumber),
+                builder: (context) => ShopsPage(userId: userId, role: role, token: token, userName: userName, userPhoneNumber: userPhoneNumber, tin: tin),
               ),
             );
           } else {
@@ -972,7 +972,7 @@ class _ProfilePageState extends State<ProfilePage> with WidgetsBindingObserver {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => ShopsPage(userId: userId, role: role, token: token, userName: userName, userPhoneNumber: userPhoneNumber),
+                builder: (context) => ShopsPage(userId: userId, role: role, token: token, userName: userName, userPhoneNumber: userPhoneNumber, tin: tin),
               ),
             );
           },

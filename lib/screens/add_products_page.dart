@@ -971,12 +971,12 @@ class _AddProductsPageState extends State<AddProductsPage>
               ),
               tabs: [
                 Tab(
-                  icon: Icon(Icons.upload_file, size: 20),
-                  text: isMediumScreen ? 'Bulk' : 'Bulk Upload',
-                ),
-                Tab(
                   icon: Icon(Icons.add_circle, size: 20),
                   text: isMediumScreen ? 'Single' : 'Add Single',
+                ),
+                Tab(
+                  icon: Icon(Icons.upload_file, size: 20),
+                  text: isMediumScreen ? 'Bulk' : 'Bulk Upload',
                 ),
               ],
             ),
@@ -986,8 +986,8 @@ class _AddProductsPageState extends State<AddProductsPage>
       body: TabBarView(
         controller: _tabController,
         children: [
-          _buildExcelTabContent(isLargeScreen),
           _buildSingleProductTabContent(isLargeScreen),
+          _buildExcelTabContent(isLargeScreen),
         ],
       ),
     );

@@ -227,6 +227,7 @@ class CategoryGrid2 extends StatelessWidget {
                                 userId: userId,
                                 token: token,
                                 shopId: shopId!,
+                                tin: tin,
                                 shopName: shopName,
                                 shopLocation: '',
                                 userName: userName,
@@ -241,7 +242,7 @@ class CategoryGrid2 extends StatelessWidget {
                       await Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => ShopsPage(userId: userId, role: role, token: token, userName: userName, userPhoneNumber: userPhoneNumber),
+                          builder: (context) => ShopsPage(userId: userId, role: role, token: token, userName: userName, userPhoneNumber: userPhoneNumber, tin: tin,),
                         ),
                       );
 

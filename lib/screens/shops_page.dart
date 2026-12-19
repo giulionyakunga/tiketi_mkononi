@@ -16,6 +16,7 @@ class ShopsPage extends StatefulWidget {
   final String token;
   final String userName;
   final String userPhoneNumber;
+  final String tin;
 
   const ShopsPage({
     super.key, 
@@ -23,7 +24,8 @@ class ShopsPage extends StatefulWidget {
     required this.role,
     required this.token,
     required this.userName, 
-    required this.userPhoneNumber
+    required this.userPhoneNumber,
+    required this.tin
   });
 
   @override
@@ -226,7 +228,8 @@ class _ShopsPageState extends State<ShopsPage> {
               role: widget.role,
               token: widget.token,
               shop: shop, 
-              shopId: shop.id, 
+              shopId: shop.id,
+              tin: widget.tin, 
             ),
           ),
         );
@@ -264,6 +267,7 @@ class _ShopsPageState extends State<ShopsPage> {
                   userId: widget.userId,
                   shop: shop,
                   shopId: shop.id,
+                  tin: widget.tin, 
                   shopName: shop.name,
                   shopLocation: shop.location,
                   userName: widget.userName,
