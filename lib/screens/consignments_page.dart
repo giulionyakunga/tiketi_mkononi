@@ -2530,6 +2530,16 @@ class _ConsignmentsPageState extends State<ConsignmentsPage> {
     });
   }
 
+
+
+
+
+
+
+
+
+
+
   Future<void> _shareConsignment(dynamic consignment) async {
     final pdf = pw.Document();
 
@@ -2996,30 +3006,6 @@ class _ConsignmentsPageState extends State<ConsignmentsPage> {
                   fontSize: 7.5,
                   fontWeight: pw.FontWeight.bold,
                   color: color)),
-        ],
-      ),
-    );
-  }
-
-  pw.Widget _pdfRow(String label, String? value) {
-    return pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(vertical: 1),
-      child: pw.Row(
-        children: [
-          pw.Expanded(
-            flex: 2,
-            child: pw.Text(
-              label,
-              style: pw.TextStyle(fontSize: 7),
-            ),
-          ),
-          pw.Expanded(
-            flex: 3,
-            child: pw.Text(
-              value ?? '',
-              style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold),
-            ),
-          ),
         ],
       ),
     );

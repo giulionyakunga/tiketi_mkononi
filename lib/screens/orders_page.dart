@@ -2705,159 +2705,385 @@ class _OrdersPageState extends State<OrdersPage> {
     final pdf = pw.Document();
     final items = order.orderItems;
 
-    String formattedDateTime = DateFormat('d/M/y H:m').format(order.createdAt);
+    // ── Same theme as _shareConsignment ─────────────────
+    final themeColor = PdfColor.fromHex('#008080');   // teal
+    final accentColor = PdfColor.fromHex('#E65100');
+    final lightBg = PdfColor.fromHex('#F4F6F9');
+    final paidColor = PdfColor.fromHex('#2E7D32');
 
-    String data = SimpleCodec.encode(jsonEncode({
+    final isPaid = order.paymentStatus;
+    final statusColor = isPaid ? paidColor : accentColor;
+
+    final formattedDate = DateFormat('EEE, d MMM y').format(order.createdAt);
+    final formattedTime = DateFormat('hh:mm a').format(order.createdAt);
+    final money = NumberFormat('#,##0.##');
+
+    final String data = SimpleCodec.encode(jsonEncode({
       "oid": order.id,
       "sid": order.shopId,
     }));
 
-    // Calculate totals
-    double totalItemsValue = items.fold(0.0, (sum, item) => sum + (item.price * item.quantity));
+    // ── Reusable widgets (same as _shareConsignment) ────
+    pw.Widget dashedDivider({
+      double dashWidth = 3,
+      double space = 3,
+      double thickness = 0.6,
+    }) {
+      return pw.LayoutBuilder(
+        builder: (context, constraints) {
+          final count = (constraints!.maxWidth / (dashWidth + space)).floor();
+          return pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: List.generate(
+              count,
+              (_) => pw.Container(
+                width: dashWidth,
+                height: thickness,
+                color: PdfColors.grey400,
+              ),
+            ),
+          );
+        },
+      );
+    }
+
+    pw.Widget sectionTitle(String text) {
+      return pw.Padding(
+        padding: const pw.EdgeInsets.only(top: 8, bottom: 4),
+        child: pw.Row(
+          children: [
+            pw.Container(width: 3, height: 10, color: themeColor),
+            pw.SizedBox(width: 5),
+            pw.Text(
+              text.toUpperCase(),
+              style: pw.TextStyle(
+                fontSize: 7.5,
+                fontWeight: pw.FontWeight.bold,
+                letterSpacing: 1.2,
+                color: themeColor,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    pw.Widget infoRow(String label, String value, {bool bold = false}) {
+      return pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(vertical: 1.5),
+        child: pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.SizedBox(
+              width: 62,
+              child: pw.Text(
+                label,
+                style: pw.TextStyle(fontSize: 7, color: PdfColors.grey700),
+              ),
+            ),
+            pw.Expanded(
+              child: pw.Text(
+                value,
+                style: pw.TextStyle(
+                  fontSize: 7.5,
+                  fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+                  color: PdfColors.black,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     pdf.addPage(
       pw.Page(
         pageFormat: PdfPageFormat(58 * PdfPageFormat.mm, double.infinity),
+        margin: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         build: (context) {
           return pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            crossAxisAlignment: pw.CrossAxisAlignment.stretch,
             children: [
-              pw.SizedBox(height: 8),
-
-              // Shop Name
-              pw.Center(
-                child: pw.Text(
-                  widget.shopName,
-                  style: pw.TextStyle(
-                    fontSize: 10,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
+              // ── HEADER BAND ─────────────────────────────
+              pw.Container(
+                padding: const pw.EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+                decoration: pw.BoxDecoration(
+                  color: themeColor,
+                  borderRadius: pw.BorderRadius.circular(4),
                 ),
-              ),
-
-              pw.SizedBox(height: 8),
-
-              // Receipt Title
-              pw.Center(
-                child: pw.Text(
-                  'ORDER RECEIPT',
-                  style: pw.TextStyle(
-                    fontSize: 8,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
-                ),
-              ),
-
-              pw.SizedBox(height: 5),
-
-              // Order ID
-              pw.Center(
-                child: pw.Text(
-                  "Order No: ${order.orderId}",
-                  style: pw.TextStyle(
-                    fontSize: 8,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
-                ),
-              ),
-
-              pw.SizedBox(height: 3),
-
-              // Customer Info
-              pw.Text('Customer', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold)),
-              _pdfRow('Name', order.customerName),
-              _pdfRow('Phone', order.customerPhoneNumber),
-
-              pw.Divider(),
-
-              // Order Summary
-              pw.Text('Order Summary', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold)),
-              _pdfRow('Order Date', _formatDate(order.updatedAt)),
-              _pdfRow('Total Items', items.length.toString()),
-              _pdfRow('Total Amount', 'TZS${NumberFormat('#,##0.00').format(order.totalPrice)}'),
-              _pdfRow('Payment Status', order.paymentStatus ? 'Paid' : 'Pending'),
-
-              pw.Divider(),
-
-              // Order Items
-              if (items.isNotEmpty) ...[
-                pw.Text('Order Items', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold)),
-                pw.SizedBox(height: 4),
-                
-                ...items.map<pw.Widget>((item) {
-                  return pw.Column(
-                    crossAxisAlignment: pw.CrossAxisAlignment.start,
-                    children: [
-                      pw.Text(
-                        '${item.name}',
-                        style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold),
+                child: pw.Column(
+                  children: [
+                    pw.Text(
+                      widget.shopName.toUpperCase(),
+                      textAlign: pw.TextAlign.center,
+                      style: pw.TextStyle(
+                        fontSize: 10,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.white,
+                        letterSpacing: 1.5,
                       ),
-                      _pdfRow('  Qty', '${item.quantity}'),
-                      _pdfRow('  Price', 'TZS${NumberFormat('#,##0.00').format(item.price)}'),
-                      _pdfRow('  Subtotal', 'TZS${NumberFormat('#,##0.00').format(item.price * item.quantity)}'),
-                      pw.SizedBox(height: 4),
-                    ],
-                  );
-                }).toList(),
-                
-                // Total line for items
-                pw.Divider(thickness: 0.5),
-                _pdfRow('Total', 'TZS${NumberFormat('#,##0.00').format(totalItemsValue)}'),
-              ],
-
-              pw.Divider(),
-
-              // Issued By
-              pw.Text('Issued By', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold)),
-              _pdfRow('Name', order.issuedBy),
-              _pdfRow('Phone', order.issuerPhoneNumber),
-
-              pw.Text(
-                "Date: ${formattedDateTime}",
-                style: pw.TextStyle(fontSize: 8),
-              ),
-
-              pw.SizedBox(height: 6),
-
-              // QR Code
-              pw.Center(
-                child: pw.BarcodeWidget(
-                  barcode: pw.Barcode.qrCode(),
-                  data: data,
-                  width: 60,
-                  height: 60,
-                ),
-              ),
-
-              pw.SizedBox(height: 8),
-
-              // Thank You
-              pw.Center(
-                child: pw.Text(
-                  'Thank you',
-                  style: pw.TextStyle(fontSize: 10),
+                    ),
+                    pw.SizedBox(height: 2),
+                    pw.Container(
+                      padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                      decoration: pw.BoxDecoration(
+                        color: accentColor,
+                        borderRadius: pw.BorderRadius.circular(8),
+                      ),
+                      child: pw.Text(
+                        'ORDER RECEIPT',
+                        style: pw.TextStyle(
+                          fontSize: 7,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColors.white,
+                          letterSpacing: 1.5,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
 
               pw.SizedBox(height: 10),
 
-              // Footer
+              // ── ORDER NO (highlighted like the package no) ──
+              pw.Container(
+                padding: const pw.EdgeInsets.symmetric(vertical: 6),
+                decoration: pw.BoxDecoration(
+                  border: pw.Border.all(color: themeColor, width: 0.8),
+                  borderRadius: pw.BorderRadius.circular(3),
+                ),
+                child: pw.Column(
+                  children: [
+                    pw.Text('ORDER NO',
+                        style: pw.TextStyle(
+                            fontSize: 6, color: PdfColors.grey600, letterSpacing: 1.2)),
+                    pw.SizedBox(height: 2),
+                    pw.Text(
+                      '${order.orderId}',
+                      style: pw.TextStyle(
+                        fontSize: 12,
+                        fontWeight: pw.FontWeight.bold,
+                        color: themeColor,
+                        letterSpacing: 2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              pw.SizedBox(height: 8),
+
+              // ── DATE / TIME / ITEMS / STATUS HERO ───────
+              pw.Container(
+                padding: const pw.EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+                decoration: pw.BoxDecoration(
+                  color: lightBg,
+                  borderRadius: pw.BorderRadius.circular(4),
+                  border: pw.Border.all(color: PdfColors.grey300, width: 0.5),
+                ),
+                child: pw.Column(
+                  children: [
+                    pw.Row(
+                      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                      children: [
+                        _receiptChip('DATE', formattedDate, themeColor),
+                        _receiptChip('TIME', formattedTime, themeColor),
+                      ],
+                    ),
+                    pw.SizedBox(height: 6),
+                    dashedDivider(),
+                    pw.SizedBox(height: 6),
+                    pw.Row(
+                      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                      children: [
+                        _receiptChip('ITEMS', '${items.length}', accentColor),
+                        _receiptChip('PAYMENT', isPaid ? 'PAID' : 'PENDING', statusColor),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              pw.SizedBox(height: 4),
+
+              // ── CUSTOMER ────────────────────────────────
+              sectionTitle('Customer'),
+              infoRow('Name', order.customerName, bold: true),
+              infoRow('Phone', order.customerPhoneNumber),
+
+              pw.SizedBox(height: 4),
+              dashedDivider(),
+              pw.SizedBox(height: 4),
+
+              // ── ORDER ITEMS ─────────────────────────────
+              sectionTitle('Order Items'),
+              ...items.asMap().entries.map<pw.Widget>((entry) {
+                final index = entry.key;
+                final item = entry.value;
+                final subtotal = item.price * item.quantity;
+
+                return pw.Padding(
+                  padding: const pw.EdgeInsets.only(bottom: 5),
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        '${index + 1}. ${item.name}',
+                        style: pw.TextStyle(
+                          fontSize: 7.5,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColors.black,
+                        ),
+                      ),
+                      pw.SizedBox(height: 1.5),
+                      pw.Row(
+                        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                        children: [
+                          pw.Text(
+                            '${item.quantity} x TZS ${money.format(item.price)}',
+                            style: pw.TextStyle(fontSize: 7, color: PdfColors.grey700),
+                          ),
+                          pw.Text(
+                            'TZS ${money.format(subtotal)}',
+                            style: pw.TextStyle(
+                              fontSize: 7.5,
+                              fontWeight: pw.FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              }),
+
+              pw.SizedBox(height: 2),
+
+              // ── TOTAL BOX ───────────────────────────────
+              pw.Container(
+                padding: const pw.EdgeInsets.symmetric(vertical: 6, horizontal: 6),
+                decoration: pw.BoxDecoration(
+                  color: lightBg,
+                  borderRadius: pw.BorderRadius.circular(4),
+                  border: pw.Border.all(color: themeColor, width: 0.8),
+                ),
+                child: pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: pw.CrossAxisAlignment.center,
+                  children: [
+                    pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Text('TOTAL',
+                            style: pw.TextStyle(
+                                fontSize: 6, color: PdfColors.grey600, letterSpacing: 1.2)),
+                        pw.SizedBox(height: 1),
+                        pw.Text(
+                          'TZS ${NumberFormat('#,##0.00').format(order.totalPrice)}',
+                          style: pw.TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: pw.FontWeight.bold,
+                            color: themeColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                    pw.Container(
+                      padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: pw.BoxDecoration(
+                        color: statusColor,
+                        borderRadius: pw.BorderRadius.circular(8),
+                      ),
+                      child: pw.Text(
+                        isPaid ? 'PAID' : 'PENDING',
+                        style: pw.TextStyle(
+                          fontSize: 6.5,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColors.white,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              pw.SizedBox(height: 4),
+              dashedDivider(),
+              pw.SizedBox(height: 4),
+
+              // ── ISSUED BY ───────────────────────────────
+              sectionTitle('Issued By'),
+              infoRow('Name', order.issuedBy),
+              infoRow('Phone', order.issuerPhoneNumber),
+              infoRow('Issued On', '$formattedDate · $formattedTime'),
+
+              pw.SizedBox(height: 8),
+
+              // ── QR ──────────────────────────────────────
+              pw.Center(
+                child: pw.Container(
+                  padding: const pw.EdgeInsets.all(6),
+                  decoration: pw.BoxDecoration(
+                    border: pw.Border.all(color: PdfColors.grey300, width: 0.5),
+                    borderRadius: pw.BorderRadius.circular(4),
+                  ),
+                  child: pw.BarcodeWidget(
+                    barcode: pw.Barcode.qrCode(),
+                    data: data,
+                    width: 70,
+                    height: 70,
+                    color: PdfColors.black,
+                  ),
+                ),
+              ),
+
+              pw.SizedBox(height: 4),
+              pw.Center(
+                child: pw.Text(
+                  'Scan to verify receipt',
+                  style: pw.TextStyle(fontSize: 6.5, color: PdfColors.grey600),
+                ),
+              ),
+
+              pw.SizedBox(height: 8),
+              dashedDivider(),
+              pw.SizedBox(height: 8),
+
+              // ── FOOTER ──────────────────────────────────
+              pw.Center(
+                child: pw.Text(
+                  'Thank you for choosing',
+                  style: pw.TextStyle(fontSize: 7, color: PdfColors.grey700),
+                ),
+              ),
+              pw.SizedBox(height: 1),
+              pw.Center(
+                child: pw.Text(
+                  widget.shopName,
+                  textAlign: pw.TextAlign.center,
+                  style: pw.TextStyle(
+                    fontSize: 9,
+                    fontWeight: pw.FontWeight.bold,
+                    color: themeColor,
+                  ),
+                ),
+              ),
+              pw.SizedBox(height: 6),
               pw.Center(
                 child: pw.Text(
                   'Powered by Tiketi Mkononi',
-                  style: pw.TextStyle(fontSize: 8),
+                  style: pw.TextStyle(fontSize: 6.5, color: PdfColors.grey600),
                 ),
               ),
-                              
-              pw.SizedBox(height: 2),
-
+              pw.SizedBox(height: 1),
               pw.Center(
                 child: pw.Text(
-                  "Email: tiketimkononi@telabs.co.tz",
-                  style: pw.TextStyle(fontSize: 9),
+                  'tiketimkononi@telabs.co.tz',
+                  style: pw.TextStyle(fontSize: 6.5, color: PdfColors.grey600),
                 ),
               ),
-
               pw.SizedBox(height: 10),
             ],
           );
@@ -2867,10 +3093,7 @@ class _OrdersPageState extends State<OrdersPage> {
 
     // Save PDF
     final dir = await getTemporaryDirectory();
-    final file = File(
-      '${dir.path}/order_receipt.pdf',
-    );
-
+    final file = File('${dir.path}/order_${order.orderId}.pdf');
     await file.writeAsBytes(await pdf.save());
 
     // Share PDF
@@ -2880,25 +3103,28 @@ class _OrdersPageState extends State<OrdersPage> {
     );
   }
 
-  pw.Widget _pdfRow(String label, String? value) {
-    return pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(vertical: 1),
-      child: pw.Row(
+  // ── Helper: route chip (same style as _shareTicket) ──
+  pw.Widget _receiptChip(String label, String value, PdfColor color) {
+    return pw.Container(
+      padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+      decoration: pw.BoxDecoration(
+        color: PdfColors.white,
+        border: pw.Border.all(color: color, width: 0.6),
+        borderRadius: pw.BorderRadius.circular(3),
+      ),
+      child: pw.Column(
         children: [
-          pw.Expanded(
-            flex: 2,
-            child: pw.Text(
-              label,
-              style: pw.TextStyle(fontSize: 7),
-            ),
-          ),
-          pw.Expanded(
-            flex: 3,
-            child: pw.Text(
-              value ?? '',
-              style: pw.TextStyle(fontSize: 7, fontWeight: pw.FontWeight.bold),
-            ),
-          ),
+          pw.Text(label,
+              style: pw.TextStyle(
+                  fontSize: 5.5,
+                  color: PdfColors.grey700,
+                  letterSpacing: 0.8)),
+          pw.SizedBox(height: 1),
+          pw.Text(value,
+              style: pw.TextStyle(
+                  fontSize: 7.5,
+                  fontWeight: pw.FontWeight.bold,
+                  color: color)),
         ],
       ),
     );
