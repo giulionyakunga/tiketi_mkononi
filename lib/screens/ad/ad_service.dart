@@ -101,11 +101,11 @@ class AdService {
     }
   }
   
-  Future<List<Ad>> getAds({bool useDNS = true}) async {
+  Future<List<Ad>> getAds(int userId, {bool useDNS = true}) async {
     try {
       final Uri uri = useDNS
-          ? Uri.parse('${backend_url}api/get_ads')
-          : Uri.parse('${backend_url_with_fallback_ip}get_ads');
+          ? Uri.parse('${backend_url}api/get_ads/${userId}')
+          : Uri.parse('${backend_url_with_fallback_ip}get_ads/${userId}');
 
       debugPrint('Fetching ads from: $uri');
 
@@ -170,7 +170,7 @@ class AdService {
     try {
       final Uri uri = useDNS
           ? Uri.parse('${backend_url}api/get_user_ads/${userId}')
-          : Uri.parse('${backend_url_with_fallback_ip}get_ads');
+          : Uri.parse('${backend_url_with_fallback_ip}get_user_ads/${userId}');
 
       debugPrint('Fetching ads from: $uri');
 
