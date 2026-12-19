@@ -76,7 +76,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Future<void> _fetchAds() async {
-    final fetchedAds = await adService.getAds();
+    final fetchedAds = await adService.getAds(userId);
 
     debugPrint('Fetched Ads: ${fetchedAds}');
     debugPrint('Number of fetchedAds: ${fetchedAds.length}');

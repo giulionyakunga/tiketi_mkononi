@@ -43,7 +43,7 @@ class _AllAdsPageState extends State<AllAdsPage> {
     });
 
     try {
-      final response = await _adService.getAds();
+      final response = await _adService.getAds(widget.userId);
 
       if (!mounted) return;
 

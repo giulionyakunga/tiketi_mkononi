@@ -21,6 +21,7 @@ import 'package:tiketi_mkononi/l10n/app_localizations.dart';
 import 'package:tiketi_mkononi/models/order.dart';
 import 'package:tiketi_mkononi/models/shop.dart';
 import 'package:tiketi_mkononi/screens/add_order_page.dart';
+import 'package:tiketi_mkononi/screens/edit_order_page.dart';
 import 'package:tiketi_mkononi/services/SimpleCodec.dart';
 import 'package:excel/excel.dart' hide Border;
 import 'package:url_launcher/url_launcher.dart';  // Hide Excel's Border
@@ -2904,210 +2905,237 @@ class _OrdersPageState extends State<OrdersPage> {
   }
 
   Widget _buildDetailsPanel() {
-  final order = _selectedOrder;
-  if (order == null) return const SizedBox();
+    final order = _selectedOrder;
+    if (order == null) return const SizedBox();
 
-  return Container(
-    height: MediaQuery.of(context).size.height * 0.7,
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.grey.withOpacity(0.3),
-          blurRadius: 10,
-          offset: const Offset(0, -3),
-        ),
-      ],
-    ),
-    child: Column(
-      children: [
-        // Drag handle
-        Container(
-          width: 40,
-          height: 4,
-          margin: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: Colors.grey.shade300,
-            borderRadius: BorderRadius.circular(2),
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.7,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.3),
+            blurRadius: 10,
+            offset: const Offset(0, -3),
           ),
-        ),
+        ],
+      ),
+      child: Column(
+        children: [
+          // Drag handle
+          Container(
+            width: 40,
+            height: 4,
+            margin: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade300,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
 
-        // Header with actions
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              Icon(
-                Icons.shopping_bag_outlined,
-                color: Colors.teal.shade700,
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  'Order Details',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.teal.shade700,
+          // Header with actions
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.shopping_bag_outlined,
+                  color: Colors.teal.shade700,
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    'Order Details',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.teal.shade700,
+                    ),
                   ),
                 ),
-              ),
-              SizedBox(
-                width: 32,
-                child: IconButton(
-                  icon: const Icon(Icons.share),
-                  color: Colors.blue,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => _shareOrder(order),
-                ),
-              ),
-              SizedBox(
-                width: 32,
-                child: IconButton(
-                  icon: const Icon(Icons.print),
-                  color: Colors.teal,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () {
-                    _printBluetoothReceipt(order);
-                    if (Platform.isWindows) {
-                      _printCableReceipt(order);
-                    }
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
 
-        const Divider(),
-
-        // Scrollable content
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Order ID and Status
-                _buildOrderHeader(order),
-
-                const SizedBox(height: 16),
-
-                // Customer Information
-                _buildDetailSection(
-                  title: 'Customer Information',
-                  icon: Icons.person_outline,
-                  children: [
-                    _buildDetailRow(
-                      'Name', 
-                      order.customerName,
-                      clickable: true,
-                      onTap: () async {
+                if(widget.role == "shop_owner")
+                SizedBox(
+                  width: 32,
+                  child: IconButton(
+                    icon: const Icon(Icons.edit),
+                    color: Colors.red,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () async {
                         await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => AddOrderPage(
-                              userId: widget.userId,
-                              shopName: widget.shopName,
-                              tin: widget.tin,
-                              shopLocation: widget.shopLocation,
-                              userName: widget.userName,
-                              userPhoneNumber: widget.userPhoneNumber,
-                              isReplacableScreen: true,
-                              token: widget.token,
-                              shopId: widget.shopId, 
-                              orderCount: _orders.length,
-                              customerName: order.customerName,
-                              customerPhoneNumber: order.customerPhoneNumber
-                            ),
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => EditOrderPage(
+                            userId: widget.userId,
+                            order: order,
+                            shopId: widget.shopId,
+                            token: widget.token,
+                            
                           ),
-                        );
-                        _fetchOrders();
-                      },
-                    ),
-                    _buildDetailRow(
-                      'Phone',
-                      order.customerPhoneNumber,
-                      clickable: true,
-                      onTap: () {
-                        _launchPhoneCall(order.customerPhoneNumber);
-                      },
-                    ),
-                  ],
+                        ),
+                      );
+                      _fetchOrders();
+                    },
+                  ),
                 ),
-
-                const SizedBox(height: 16),
-
-                // Order Summary
-                _buildDetailSection(
-                  title: 'Order Summary',
-                  icon: Icons.receipt_long,
-                  children: [
-                    _buildDetailRow(
-                      'Total Items',
-                      order.orderItems.length.toString(),
-                    ),
-                    _buildDetailRow(
-                      'Total Price',
-                      'TZS${NumberFormat('#,##0.00').format(order.totalPrice)}',
-                    ),
-                    _buildDetailRow(
-                      'Payment Status',
-                      order.paymentStatus ? '✅ Paid' : '⏳ Pending',
-                    ),
-                    _buildDetailRow('Order Date', _formatDate(order.updatedAt)),
-                  ],
+                SizedBox(
+                  width: 32,
+                  child: IconButton(
+                    icon: const Icon(Icons.share),
+                    color: Colors.blue,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _shareOrder(order),
+                  ),
                 ),
-
-                const SizedBox(height: 16),
-
-                // Order Items
-                if (order.orderItems.isNotEmpty)
-                  _buildOrderItemsSection(order.orderItems),
-
-                const SizedBox(height: 16),
-
-                // Issued By
-                _buildDetailSection(
-                  title: (!order.isRemote) ? 'Issued By' : _getStatusText(order.status),
-                  icon: Icons.assignment_ind,
-                  children: [
-                    _buildDetailRow('Name', order.issuedBy),
-                    _buildDetailRow(
-                      'Phone',
-                      order.issuerPhoneNumber,
-                      clickable: true,
-                      onTap: () {
-                        _launchPhoneCall(order.issuerPhoneNumber);
-                      },
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 16),
-
-                // Additional Information
-                _buildDetailSection(
-                  title: 'Additional Information',
-                  icon: Icons.info_outline,
-                  children: [
-                    _buildDetailRow('Order ID', order.orderId),
-                    _buildDetailRow('Order Status', order.status),
-                  ],
+                SizedBox(
+                  width: 32,
+                  child: IconButton(
+                    icon: const Icon(Icons.print),
+                    color: Colors.teal,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () {
+                      _printBluetoothReceipt(order);
+                      if (Platform.isWindows) {
+                        _printCableReceipt(order);
+                      }
+                    },
+                  ),
                 ),
               ],
             ),
           ),
-        ),
-      ],
-    ),
-  );
-}
+
+          const Divider(),
+
+          // Scrollable content
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Order ID and Status
+                  _buildOrderHeader(order),
+
+                  const SizedBox(height: 16),
+
+                  // Customer Information
+                  _buildDetailSection(
+                    title: 'Customer Information',
+                    icon: Icons.person_outline,
+                    children: [
+                      _buildDetailRow(
+                        'Name', 
+                        order.customerName,
+                        clickable: true,
+                        onTap: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => AddOrderPage(
+                                userId: widget.userId,
+                                shopName: widget.shopName,
+                                tin: widget.tin,
+                                shopLocation: widget.shopLocation,
+                                userName: widget.userName,
+                                userPhoneNumber: widget.userPhoneNumber,
+                                isReplacableScreen: true,
+                                token: widget.token,
+                                shopId: widget.shopId, 
+                                orderCount: _orders.length,
+                                customerName: order.customerName,
+                                customerPhoneNumber: order.customerPhoneNumber
+                              ),
+                            ),
+                          );
+                          _fetchOrders();
+                        },
+                      ),
+                      _buildDetailRow(
+                        'Phone',
+                        order.customerPhoneNumber,
+                        clickable: true,
+                        onTap: () {
+                          _launchPhoneCall(order.customerPhoneNumber);
+                        },
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Order Summary
+                  _buildDetailSection(
+                    title: 'Order Summary',
+                    icon: Icons.receipt_long,
+                    children: [
+                      _buildDetailRow(
+                        'Total Items',
+                        order.orderItems.length.toString(),
+                      ),
+                      _buildDetailRow(
+                        'Total Price',
+                        'TZS${NumberFormat('#,##0.00').format(order.totalPrice)}',
+                      ),
+                      _buildDetailRow(
+                        'Payment Status',
+                        order.paymentStatus ? '✅ Paid' : '⏳ Pending',
+                      ),
+                      _buildDetailRow('Order Date', _formatDate(order.updatedAt)),
+                    ],
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Order Items
+                  if (order.orderItems.isNotEmpty)
+                    _buildOrderItemsSection(order.orderItems),
+
+                  const SizedBox(height: 16),
+
+                  // Issued By
+                  _buildDetailSection(
+                    title: (!order.isRemote) ? 'Issued By' : _getStatusText(order.status),
+                    icon: Icons.assignment_ind,
+                    children: [
+                      _buildDetailRow('Name', order.issuedBy),
+                      _buildDetailRow(
+                        'Phone',
+                        order.issuerPhoneNumber,
+                        clickable: true,
+                        onTap: () {
+                          _launchPhoneCall(order.issuerPhoneNumber);
+                        },
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Additional Information
+                  _buildDetailSection(
+                    title: 'Additional Information',
+                    icon: Icons.info_outline,
+                    children: [
+                      _buildDetailRow('Order ID', order.orderId),
+                      _buildDetailRow('Order Status', order.status),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
 /// Helper widget for order header
 Widget _buildOrderHeader(Order order) {
@@ -3964,6 +3992,32 @@ Widget _buildOrderItemTile(OrderItem item) {
                         fontWeight: FontWeight.bold,
                         color: Colors.teal.shade700,
                       ),
+                    ),
+                  ),
+
+                  if(widget.role == "shop_owner")
+                  SizedBox(
+                    width: 32,
+                    child: IconButton(
+                      icon: const Icon(Icons.edit),
+                      color: Colors.red,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () async {
+                         await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => EditOrderPage(
+                              userId: widget.userId,
+                              order: order,
+                              shopId: widget.shopId,
+                              token: widget.token,
+                            ),
+                          ),
+                        );
+                        _fetchOrders();
+                      } 
                     ),
                   ),
                   SizedBox(
