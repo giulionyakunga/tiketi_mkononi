@@ -97,7 +97,7 @@ const PRICE_EDITABLE = false;                            // public customers can
 
 /* ---------- text (sw default, add ?lang=en for English) ---------- */
 const L = {
- sw:{placeOrder:'Place Order',items:'Order Items',add:'Add Item',prod:'Jina la bidhaa',price:'Price',pay:'Hali ya malipo',paid:'Imelipwa',notPaid:'Haijalipwa',name:'Jina lako',phone:'Namba yako ya simu',
+ sw:{placeOrder:'Weka Oda',items:'Bidhaa',add:'Ongeza Bidhaa',prod:'Jina la bidhaa',price:'Bei',pay:'Hali ya malipo',paid:'Imelipwa',notPaid:'Haijalipwa',name:'Jina lako',phone:'Namba yako ya simu',
   eName:'Tafadhali weka jina lako',ePhone:'Tafadhali weka namba ya simu',eProd:'Tafadhali weka jina la bidhaa',ePrice:'Bei ya bidhaa lazima iwe zaidi ya 0',eLen:'Jina la bidhaa lisizidi herufi 100',eDup:'Majina ya bidhaa lazima yatofautiane',
   dup:n=>`Umeshachagua ${n} tayari`,ok:'Imefanikiwa',sent:'Oda yako imetumwa kwa mafanikio!',noPkg:'Duka hili haliwezi kupokea oda kwa sasa. Tafadhali wasiliana na duka.',
   cT:'Hitilafu ya mtandao',cM:'Imeshindwa kuunganisha na seva. Tafadhali angalia intaneti yako.',fail:'Ombi limeshindwa: ',big:'Ombi limeshindwa: Picha ni kubwa mno',nf:'Duka halipatikani',del:'Ondoa'},
@@ -238,7 +238,7 @@ function validate(){
   if (first) { first.scrollIntoView({behavior:'smooth',block:'center'}); first.querySelector('input').focus({preventScroll:true}); return false; }
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
-    if (it.price <= 0) return toast(T.ePrice), false;
+    // if (it.price <= 0) return toast(T.ePrice), false;
     if (it.qty <= 0) return toast(T.ePrice), false;
     if (it.name.length > 100) return toast(T.eLen), false;
     for (let j = i + 1; j < items.length; j++) if (it.name.trim() === items[j].name.trim()) return toast(T.eDup), false;

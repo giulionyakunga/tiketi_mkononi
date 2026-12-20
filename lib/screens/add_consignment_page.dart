@@ -62,6 +62,8 @@ class _AddConsignmentPageState extends State<AddConsignmentPage> {
   final _senderPhoneNumberController = TextEditingController();
   final _fromController = TextEditingController();
   final _toController = TextEditingController();
+  final FocusNode _fromFocus = FocusNode();
+  final FocusNode _toFocus = FocusNode();
   final _receiverNameController = TextEditingController();
   final _receiverPhoneNumberController = TextEditingController();
   final _packageNameController = TextEditingController();
@@ -879,7 +881,6 @@ class _AddConsignmentPageState extends State<AddConsignmentPage> {
     );
   }
 
-
   @override
   void dispose() {
     _packageNameController.dispose();
@@ -887,6 +888,8 @@ class _AddConsignmentPageState extends State<AddConsignmentPage> {
     _senderPhoneNumberController.dispose();
     _fromController.dispose();
     _toController.dispose();
+    _fromFocus.dispose();
+    _toFocus.dispose();
     _receiverNameController.dispose();
     _receiverPhoneNumberController.dispose();
     _packageValueController.dispose();
@@ -964,6 +967,116 @@ class _AddConsignmentPageState extends State<AddConsignmentPage> {
       onChanged: (value) => setState(() => _consignmentItems[index].name = value),
     );
   }
+
+  Widget _buildOfficeAutocomplete({
+    required TextEditingController controller,
+    required FocusNode focusNode,
+    required TextEditingController otherController, // the opposite field (To for From, From for To)
+    required String label,
+    required bool isFrom,
+    required bool mustBeListed, // true = only offices from the list are accepted
+  }) {
+    // an office already chosen in the other field
+    bool isTaken(String office) {
+      final other = otherController.text.trim().toLowerCase();
+      return other.isNotEmpty && office.trim().toLowerCase() == other;
+    }
+
+    void showTakenMessage(String office) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '$office is already selected as the ${isFrom ? 'destination' : 'origin'}. '
+            'Origin and destination cannot be the same location.',
+          ),
+        ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) => RawAutocomplete<String>(
+        textEditingController: controller, // your existing controller, no syncing needed
+        focusNode: focusNode,
+        optionsViewOpenDirection: OptionsViewOpenDirection.up, // ← list opens ABOVE the field
+
+        optionsBuilder: (TextEditingValue value) {
+          final q = value.text.trim().toLowerCase();
+          if (q.isEmpty) return officeNames;
+          return officeNames.where((office) => office.toLowerCase().contains(q));
+        },
+
+        fieldViewBuilder: (context, textController, node, onSubmit) {
+          return TextFormField(
+            controller: textController,
+            focusNode: node,
+            style: const TextStyle(fontSize: 16),
+            decoration: _buildInputDecoration(label, prefixIcon: Icons.business),
+            validator: (value) {
+              final text = (value ?? '').trim();
+              if (text.isEmpty) {
+                return isFrom
+                    ? AppLocalizations.of(context)!.pleaseSelectOrigin
+                    : AppLocalizations.of(context)!.pleaseEnterDestination;
+              }
+              if (mustBeListed &&
+                  officeNames.isNotEmpty &&
+                  !officeNames.any((o) => o.toLowerCase() == text.toLowerCase())) {
+                return 'Please select from the list';
+              }
+              return null;
+            },
+          );
+        },
+
+        optionsViewBuilder: (context, onSelected, options) {
+          return Align(
+            alignment: Alignment.bottomLeft, // ← sits directly on top of the field
+            child: Material(
+              elevation: 4,
+              borderRadius: BorderRadius.circular(8),
+              clipBehavior: Clip.antiAlias,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: 220,
+                  minWidth: constraints.maxWidth,
+                  maxWidth: constraints.maxWidth,
+                ),
+                child: ListView.separated(
+                  padding: EdgeInsets.zero,
+                  shrinkWrap: true,
+                  reverse: true, // best match nearest the field
+                  itemCount: options.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (context, i) {
+                    final office = options.elementAt(i);
+                    final taken = isTaken(office);
+
+                    return ListTile(
+                      dense: true,
+                      tileColor: taken ? Colors.grey.shade200 : null,
+                      title: Text(office, style: TextStyle(color: taken ? Colors.grey : null)),
+                      trailing: taken
+                          ? const Icon(Icons.check_circle, size: 18, color: Colors.grey)
+                          : null,
+                      onTap: () {
+                        if (taken) {
+                          showTakenMessage(office); // not selectable, just tell the user
+                        } else {
+                          onSelected(office);
+                        }
+                      },
+                    );
+                  },
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+
 
   double getTotalValue() {
     double totalValue = 0;
@@ -1413,52 +1526,22 @@ class _AddConsignmentPageState extends State<AddConsignmentPage> {
                           return null;
                         },
                       ) :
-                      DropdownButtonFormField<String>(
-                        value: _fromController.text.isNotEmpty ? _fromController.text : null, // preselect if any
-                        decoration: _buildInputDecoration(AppLocalizations.of(context)!.from, prefixIcon: Icons.business),
-                        style: const TextStyle(fontSize: 16),
-                        items: officeNames.map((office) {
-                          return DropdownMenuItem<String>(
-                            value: office,
-                            child: Text(
-                              office,
-                              style: TextStyle(color: Colors.black),
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: (value) {
-                          if (value != null) {
-                            _fromController.text = value; // update controller so form works
-                          }
-                        },
-                        validator: (value) {
-                          if (value == null || value.isEmpty) return 'Please select a origin';
-                          return null;
-                        },
+                      _buildOfficeAutocomplete(
+                        controller: _fromController,
+                        focusNode: _fromFocus,
+                        otherController: _toController,
+                        label: AppLocalizations.of(context)!.from,
+                        isFrom: true,
+                        mustBeListed: true,
                       ),
                       const SizedBox(height: 16),
-                      DropdownButtonFormField<String>(
-                        value: _toController.text.isNotEmpty ? _toController.text : null, // preselect if any
-                        decoration: _buildInputDecoration(AppLocalizations.of(context)!.to, prefixIcon: Icons.business),
-                        style: const TextStyle(fontSize: 16),
-                        items: officeNames.map((office) {
-                          return DropdownMenuItem<String>(
-                            value: office,
-                            child: Text(
-                              office,
-                              style: TextStyle(color: Colors.black),
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: (value) {
-                          if (value != null) {
-                            _toController.text = value; // update controller so form works
-                          }
-                        },
-                        validator: (value) {
-                          if (value == null || value.isEmpty) return AppLocalizations.of(context)!.pleaseEnterDestination;
-                          return null;
-                        },
+                      _buildOfficeAutocomplete(
+                        controller: _toController,
+                        focusNode: _toFocus,
+                        otherController: _fromController,
+                        label: AppLocalizations.of(context)!.to,
+                        isFrom: false,
+                        mustBeListed: true,
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
@@ -1632,94 +1715,23 @@ class _AddConsignmentPageState extends State<AddConsignmentPage> {
                       return null;
                     },
                   ) :
-                  DropdownButtonFormField<String>(
-                    value: _fromController.text.isNotEmpty ? _fromController.text : null, // preselect if any
-                    decoration: _buildInputDecoration(AppLocalizations.of(context)!.from, prefixIcon: Icons.business),
-                    style: const TextStyle(fontSize: 16),
-                    items: officeNames.map((office) {
-                      return DropdownMenuItem<String>(
-                        value: office,
-                        child: Text(
-                          office,
-                          style: TextStyle(color: Colors.black),
-                        ),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      if (value != null) {
-                        _fromController.text = value; // update controller so form works
-                      }
-                    },
-                    validator: (value) {
-                      if (value == null || value.isEmpty) return AppLocalizations.of(context)!.pleaseSelectOrigin;
-                      return null;
-                    },
+                  _buildOfficeAutocomplete(
+                    controller: _fromController,
+                    focusNode: _fromFocus,
+                    otherController: _toController,
+                    label: AppLocalizations.of(context)!.from,
+                    isFrom: true,
+                    mustBeListed: true,
                   ),
                   const SizedBox(height: 16),
-                  Autocomplete<String>(
-                    initialValue: TextEditingValue(text: _toController.text),
-
-                    optionsBuilder: (TextEditingValue textEditingValue) {
-                      if (textEditingValue.text.isEmpty) {
-                        return officeNames;
-                      }
-                      return officeNames.where((office) =>
-                          office.toLowerCase().contains(textEditingValue.text.toLowerCase()));
-                    },
-
-                    onSelected: (String selection) {
-                      _toController.text = selection;
-                    },
-
-                    fieldViewBuilder: (context, controller, focusNode, onEditingComplete) {
-
-                      return TextFormField(
-                        controller: controller,
-                        focusNode: focusNode,
-                        decoration: _buildInputDecoration(
-                          AppLocalizations.of(context)!.to,
-                          prefixIcon: Icons.business,
-                        ),
-                        onChanged: (value) {
-                          _toController.text = value;
-                        },
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return AppLocalizations.of(context)!.pleaseEnterDestination;
-                          }
-                          return null;
-                        },
-                      );
-                    },
-
-                    // 👇 THIS CONTROLS HEIGHT
-                    optionsViewBuilder: (context, onSelected, options) {
-                      return Align(
-                        alignment: Alignment.topLeft,
-                        child: Material(
-                          elevation: 4,
-                          child: SizedBox(
-                            height: 300, // 👈 🔥 increase this (e.g. 400, 500)
-                            width: MediaQuery.of(context).size.width * 0.9,
-                            child: ListView.builder(
-                              padding: EdgeInsets.zero,
-                              itemCount: options.length,
-                              itemBuilder: (context, index) {
-                                final option = options.elementAt(index);
-
-                                return ListTile(
-                                  dense: true, // 👈 reduces item height
-                                  title: Text(option),
-                                  onTap: () => onSelected(option),
-                                );
-                              },
-                            ),
-                          ),
-                        ),
-                      );
-                    },
+                  _buildOfficeAutocomplete(
+                    controller: _toController,
+                    focusNode: _toFocus,
+                    otherController: _fromController,
+                    label: AppLocalizations.of(context)!.to,
+                    isFrom: false,
+                    mustBeListed: false, // phone layout allowed typing any destination before; set true to require the list
                   ),
-                  
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _receiverNameController,

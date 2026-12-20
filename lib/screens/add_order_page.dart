@@ -1196,38 +1196,48 @@ class _AddOrderPageState extends State<AddOrderPage> {
   }
 
   Widget _buildOrderItemNameInputField(int index) {
-    return Autocomplete<Product>(
-      key: ValueKey('product_name_${_orderItemsVersion}_$index'),
-      displayStringForOption: (Product option) => '${option.brand} ${option.name}',
+    // true when ANOTHER row of this order already uses this product
+    bool isAlreadySelected(Product p) {
+      for (var i = 0; i < _orderItems.length; i++) {
+        if (i == index) continue; // the row being edited doesn't count
+        if (_orderItems[i].name.trim() == p.name.trim()) return true;
+      }
+      return false;
+    }
 
-      initialValue: TextEditingValue(
-        text: _orderItems[index].name,
-      ),
+    void showAlreadySelectedMessage(Product p) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context)!.youHaveAlreadySelectedThisItem(p.name))),
+      );
+    }
 
-      optionsBuilder: (TextEditingValue textEditingValue) {
-        if (textEditingValue.text.isEmpty) {
-          return productsList;
-        }
-         
-        return productsList.where((product) => (product.brand+ ' ' + product.name).toLowerCase().contains(textEditingValue.text.toLowerCase()));
+    return LayoutBuilder(
+      builder: (context, constraints) => Autocomplete<Product>(
+        key: ValueKey('product_name_${_orderItemsVersion}_$index'),
+        optionsViewOpenDirection: OptionsViewOpenDirection.up, // ← list opens ABOVE the field
+        displayStringForOption: (Product option) => '${option.brand} ${option.name}',
 
-      },
+        initialValue: TextEditingValue(
+          text: _orderItems[index].name,
+        ),
 
-      onSelected: (Product selection) {
-        debugPrint('Selected product name: ${selection.name}, price: ${selection.price}');
-
-        bool itemExist = false;
-        for (var i = 0; i < _orderItems.length; i++) {
-          final orderItem = _orderItems[i];
-          if (orderItem.name.trim() == selection.name.trim()) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(AppLocalizations.of(context)!.youHaveAlreadySelectedThisItem(selection.name))),
-            );
-            itemExist = true;
+        optionsBuilder: (TextEditingValue textEditingValue) {
+          if (textEditingValue.text.isEmpty) {
+            return productsList;
           }
-        }
 
-        if(!itemExist) {
+          return productsList.where((product) => (product.brand + ' ' + product.name).toLowerCase().contains(textEditingValue.text.toLowerCase()));
+        },
+
+        onSelected: (Product selection) {
+          debugPrint('Selected product name: ${selection.name}, price: ${selection.price}');
+
+          // Safety net: never accept a product another row already uses
+          if (isAlreadySelected(selection)) {
+            showAlreadySelectedMessage(selection);
+            return;
+          }
+
           setState(() {
             _orderItems[index].name = selection.name;
             _orderItems[index].price = selection.price;
@@ -1238,81 +1248,106 @@ class _AddOrderPageState extends State<AddOrderPage> {
               (sum, item) => sum + (item.price * item.quantity),
             );
           });
-        }
-      },
+        },
 
-      fieldViewBuilder: (context, controller, focusNode, onEditingComplete) {
-        return TextFormField(
-          controller: controller,
-          focusNode: focusNode,
-          decoration: _buildInputDecoration(
-            AppLocalizations.of(context)!.productName,
-            prefixIcon: Icons.inventory,
-          ),
-          onChanged: (value) {
-            debugPrint('Edited product name: $value');
-            final product = productsList.firstWhere(
-              (p) => p.name.toLowerCase() == value.toLowerCase(),
-              orElse: () => Product(
-                id: 0,
-                shopId: 0,
-                name: value.toUpperCase(),
-                brand: '',
-                unit: '', 
-                price: _orderItems[index].price,
-                quantity: _orderItems[index].quantity,
-                createdAt: DateTime.now(),
-                updatedAt: DateTime.now(),
-              ),
-            );
-
-            setState(() {
-              _orderItems[index].name = product.name;
-              _orderItems[index].price = product.price;
-              _orderItems[index].quantity = product.quantity;
-
-              totalPrice = _orderItems.fold(
-                0,
-                (sum, item) => sum + (item.price * item.quantity),
+        fieldViewBuilder: (context, controller, focusNode, onEditingComplete) {
+          return TextFormField(
+            controller: controller,
+            focusNode: focusNode,
+            decoration: _buildInputDecoration(
+              AppLocalizations.of(context)!.productName,
+              prefixIcon: Icons.inventory,
+            ),
+            onChanged: (value) {
+              debugPrint('Edited product name: $value');
+              final product = productsList.firstWhere(
+                (p) => p.name.toLowerCase() == value.toLowerCase(),
+                orElse: () => Product(
+                  id: 0,
+                  shopId: 0,
+                  name: value.toUpperCase(),
+                  brand: '',
+                  unit: '',
+                  price: _orderItems[index].price,
+                  quantity: _orderItems[index].quantity,
+                  createdAt: DateTime.now(),
+                  updatedAt: DateTime.now(),
+                ),
               );
-            });
-          },
-          
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return AppLocalizations.of(context)!.pleaseEnterProductName;
-            }
-            return null;
-          },
-        );
-      },
 
-      // 👇 THIS CONTROLS HEIGHT
-      optionsViewBuilder: (context, onSelected, options) {
-        return Align(
-          alignment: Alignment.topLeft,
-          child: Material(
-            elevation: 4,
-            child: SizedBox(
-              height: 300,
-              width: MediaQuery.of(context).size.width * 0.9,
-              child: ListView.builder(
-                padding: EdgeInsets.zero,
-                itemCount: options.length,
-                itemBuilder: (context, index) {
-                  final option = options.elementAt(index);
+              setState(() {
+                _orderItems[index].name = product.name;
+                _orderItems[index].price = product.price;
+                _orderItems[index].quantity = product.quantity;
 
-                  return ListTile(
-                    dense: true,
-                    title: (option.price > 0) ? Text('${option.brand} ${option.name} ${option.unit} - TSH ${NumberFormat('#,##0').format(option.price)}') : Text('${option.brand} ${option.name} ${option.unit}'),
-                    onTap: () => onSelected(option),
-                  );
-                },
+                totalPrice = _orderItems.fold(
+                  0,
+                  (sum, item) => sum + (item.price * item.quantity),
+                );
+              });
+            },
+
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return AppLocalizations.of(context)!.pleaseEnterProductName;
+              }
+              return null;
+            },
+          );
+        },
+
+        optionsViewBuilder: (context, onSelected, options) {
+          return Align(
+            alignment: Alignment.bottomLeft, // ← sits directly on top of the text field
+            child: Material(
+              elevation: 4,
+              borderRadius: BorderRadius.circular(8),
+              clipBehavior: Clip.antiAlias,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: 220,
+                  minWidth: constraints.maxWidth,
+                  maxWidth: constraints.maxWidth, // same width as the field
+                ),
+                child: ListView.separated(
+                  padding: EdgeInsets.zero,
+                  shrinkWrap: true,
+                  reverse: true, // best match is the row closest to the field
+                  itemCount: options.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (context, i) {
+                    final option = options.elementAt(i);
+                    final taken = isAlreadySelected(option);
+
+                    final label = (option.price > 0)
+                        ? '${option.brand} ${option.name} ${option.unit} - TSH ${NumberFormat('#,##0').format(option.price)}'
+                        : '${option.brand} ${option.name} ${option.unit}';
+
+                    return ListTile(
+                      dense: true,
+                      tileColor: taken ? Colors.grey.shade200 : null,
+                      title: Text(
+                        label,
+                        style: TextStyle(color: taken ? Colors.grey : null),
+                      ),
+                      trailing: taken
+                          ? const Icon(Icons.check_circle, size: 18, color: Colors.grey)
+                          : null,
+                      onTap: () {
+                        if (taken) {
+                          showAlreadySelectedMessage(option); // not selectable, just tell the user
+                        } else {
+                          onSelected(option);
+                        }
+                      },
+                    );
+                  },
+                ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
