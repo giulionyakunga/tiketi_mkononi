@@ -5,17 +5,21 @@ import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tiketi_mkononi/env.dart';
 import 'package:tiketi_mkononi/l10n/app_localizations.dart';
 import 'package:tiketi_mkononi/models/bus_route.dart';
 import 'package:tiketi_mkononi/screens/add_bus_route_page.dart';
 import 'package:tiketi_mkononi/screens/bus_tickets_checkout_page.dart';
+import 'package:tiketi_mkononi/screens/buses_page.dart';
+import 'package:tiketi_mkononi/screens/edit_company_page.dart';
+import 'package:tiketi_mkononi/services/storage_service.dart';
 
 class BusRoutesPage extends StatefulWidget {
   final int userId;
   final int officeId;
   final String officeName;
-  final String companyName;
+  String companyName;
   final String userName;
   final String userPhoneNumber;
   final int companyId;
@@ -23,7 +27,7 @@ class BusRoutesPage extends StatefulWidget {
   final String tin;
   final String token;
 
-  const BusRoutesPage({super.key, required this.userId, required this.officeId, required this.officeName, required this.companyId, required this.companyName, required this.userName, required this.userPhoneNumber, required this.role, required this.tin, required this.token});
+  BusRoutesPage({super.key, required this.userId, required this.officeId, required this.officeName, required this.companyId, required this.companyName, required this.userName, required this.userPhoneNumber, required this.role, required this.tin, required this.token});
 
   @override
   State<BusRoutesPage> createState() => _BusRoutesPageState();
@@ -38,6 +42,7 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
   BluetoothInfo? selectedPrinter;
   Printer? selectedCablePrinter;
   String _typeFilter = 'all';
+  late final StorageService _storageService;
   
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
@@ -65,7 +70,12 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
     _selectedDate = DateFormat('d-M-yyyy').parse(dateStr);
 
     _fetchBusRoutes();
+    _initializeServices();
+  }
 
+  Future<void> _initializeServices() async {
+    final prefs = await SharedPreferences.getInstance();
+    _storageService = StorageService(prefs);
   }
 
   @override
@@ -491,6 +501,34 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
     );
   }
 
+  PopupMenuItem<String> _buildMenuItem({
+    required IconData icon,
+    required String text,
+    required String value,
+  }) {
+    return PopupMenuItem<String>(
+      value: value,
+      height: 44,
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 20,
+            color: Colors.grey.shade800,
+          ),
+          const SizedBox(width: 12),
+          Text(
+            text,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -511,112 +549,170 @@ class _BusRoutesPageState extends State<BusRoutesPage> {
             padding: const EdgeInsets.only(left: 4),
             child: _buildDatePicker(),
           ),
-        ],
-      ),
 
-
-
-
-
-
-
-
-
-          body: Column(
-            children: [
-              _buildDateStrip(), // ← new
-              Expanded( // ← new
-                child: RefreshIndicator(
-                  onRefresh: _fetchBusRoutes,
-                  color: Colors.teal,
-                  backgroundColor: Colors.white,
-                  child: SingleChildScrollView( 
-                    child: Column(
-                      children: [
-                        if (_isLoading && _busRoutes.isEmpty)
-                        const Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              SizedBox(height: 16),
-                              CircularProgressIndicator(),
-                              SizedBox(height: 16),
-                              Text('Loading routes...'),
-                            ],
-                          ),
-                        ),
-
-                        if(_error != '') 
-                        Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.error_outline, size: 60, color: Colors.red.shade300),
-                              const SizedBox(height: 16),
-                              Text(_error),
-                              const SizedBox(height: 16),
-                              ElevatedButton(
-                                onPressed: _fetchBusRoutes,
-                                child: const Text('Retry'),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        if (!_isLoading && _busRoutes.isEmpty)
-                        Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(30),
-                                decoration: BoxDecoration(
-                                  color: Colors.grey.shade100,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  Icons.bus_alert,
-                                  size: 80,
-                                  color: Colors.grey.shade400,
-                                ),
-                              ),
-                              const SizedBox(height: 24),
-                              Text(
-                                AppLocalizations.of(context)!.noBusRoutesYet,
-                                style: TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.teal,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                AppLocalizations.of(context)!.busRoutesYouAddWillAppearHere,
-                                style: TextStyle(fontSize: 16, color: Colors.grey),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        if (_busRoutes.isNotEmpty)
-                        _buildRoutesList(),
-                      ],
-                    ),
+          PopupMenuButton<String>(
+            padding: EdgeInsets.zero,
+            tooltip: 'More Options',
+            elevation: 8,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            icon: Icon(
+              Icons.more_vert,
+              color: Colors.white,
+              size: 22,
+            ),
+            onSelected: (value) async {
+              if (value == 'company_name') {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => EditCompanyPage(userId: widget.userId, companyId: widget.companyId, companyName: widget.companyName),
                   ),
-                ),
+                );
+
+                var profile = _storageService.getUserProfile();
+                widget.companyName = profile!.companyName;
+
+              } if (value == 'bus_routes') {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => BusRoutesPage(userId: widget.userId, officeId: 0, officeName: '', companyId: widget.companyId, companyName: widget.companyName, userName: widget.userName, userPhoneNumber: widget.userPhoneNumber, role: widget.role, tin: widget.tin, token: widget.token),
+                  ),
+                );
+              } else if (value == 'company_buses') {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => BusesPage(userId: widget.userId, officeId: 0, officeName: '', companyId: widget.companyId, companyName: widget.companyName, userName: widget.userName, userPhoneNumber: widget.userPhoneNumber, role: widget.role),
+                  ),
+                );
+              } else if (value == 'exit') {
+                Navigator.pop(context);
+              }
+            },
+            itemBuilder: (context) => [
+    
+              if((widget.role == "transporter") || (widget.role == "cargo_transporter"))
+              _buildMenuItem(
+                icon: Icons.location_city,
+                text: widget.companyName,
+                value: 'company_name',
+              ),
+              if((widget.role == "transporter") || (widget.role == "cargo_transporter"))
+              const PopupMenuDivider(),
+              if(widget.role == "transporter")
+              _buildMenuItem(
+                icon: Icons.directions_bus,
+                text: "Bus Routes",
+                value: 'bus_routes',
+              ),
+              if(widget.role == "transporter")
+              const PopupMenuDivider(),
+              if(widget.role == "transporter")
+              _buildMenuItem(
+                icon: Icons.directions_bus,
+                text: "Company Buses",
+                value: 'company_buses',
+              ),
+              if(widget.role == "transporter")
+              const PopupMenuDivider(),
+              _buildMenuItem(
+                icon: Icons.exit_to_app,
+                text: 'Exit',
+                value: 'exit',
               ),
             ],
           ),
+        ],
+      ),
 
-      
+      body: Column(
+        children: [
+          _buildDateStrip(), // ← new
+          Expanded( // ← new
+            child: RefreshIndicator(
+              onRefresh: _fetchBusRoutes,
+              color: Colors.teal,
+              backgroundColor: Colors.white,
+              child: SingleChildScrollView( 
+                child: Column(
+                  children: [
+                    if (_isLoading && _busRoutes.isEmpty)
+                    const Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          SizedBox(height: 16),
+                          CircularProgressIndicator(),
+                          SizedBox(height: 16),
+                          Text('Loading routes...'),
+                        ],
+                      ),
+                    ),
 
+                    if(_error != '') 
+                    Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.error_outline, size: 60, color: Colors.red.shade300),
+                          const SizedBox(height: 16),
+                          Text(_error),
+                          const SizedBox(height: 16),
+                          ElevatedButton(
+                            onPressed: _fetchBusRoutes,
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    ),
 
+                    if (!_isLoading && _busRoutes.isEmpty)
+                    Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(30),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade100,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.bus_alert,
+                              size: 80,
+                              color: Colors.grey.shade400,
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          Text(
+                            AppLocalizations.of(context)!.noBusRoutesYet,
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.teal,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            AppLocalizations.of(context)!.busRoutesYouAddWillAppearHere,
+                            style: TextStyle(fontSize: 16, color: Colors.grey),
+                          ),
+                        ],
+                      ),
+                    ),
 
-
-
-
-
-      
+                    if (_busRoutes.isNotEmpty)
+                    _buildRoutesList(),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
 
       floatingActionButton: Column(
         mainAxisSize: MainAxisSize.min,

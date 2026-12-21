@@ -214,8 +214,8 @@ class _UserAnalyticsPageState extends State<UserAnalyticsPage> {
     }
 
     final Uri uri = useDNS
-        ? Uri.parse('${backend_url}api/api/user_analytics/$_monthKey?limit=100')
-        : Uri.parse('${backend_url_with_fallback_ip}api/user_analytics/$_monthKey?limit=100');
+        ? Uri.parse('${backend_url}api/user_analytics/$_monthKey?limit=100')
+        : Uri.parse('${backend_url_with_fallback_ip}user_analytics/$_monthKey?limit=100');
 
     try {
       final response = await http.get(uri, headers: {

@@ -34,7 +34,7 @@ class _ProductsPageState extends State<ProductsPage> {
   final TextEditingController _searchController = TextEditingController();
   bool _isSearchBarVisible = false;
   String _sortOption = 'name'; // name | price_low | price_high | quantity
-  bool _isGridView = true;
+  bool _isGridView = false;
   Product? _selectedProduct;
   bool _showDetails = false;
 
