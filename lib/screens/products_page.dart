@@ -1145,7 +1145,7 @@ class _ProductsPageState extends State<ProductsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${product.name.toUpperCase()} - ${product.brand.toUpperCase()}',
+                      '${product.name.toUpperCase()} ${product.brand.toUpperCase()}',
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
@@ -1266,7 +1266,7 @@ class _ProductsPageState extends State<ProductsPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${product.name.toUpperCase()} - ${product.brand.toUpperCase()}',
+                              '${product.name.toUpperCase()} ${product.brand.toUpperCase()}',
                               style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
