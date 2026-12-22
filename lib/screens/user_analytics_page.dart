@@ -959,7 +959,7 @@ class _UserAnalyticsPageState extends State<UserAnalyticsPage> {
                   children: [
                     const Icon(Icons.badge_outlined, size: 14),
                     const SizedBox(width: 4),
-                    Text('Sender ID: u.senderId}',
+                    Text('Sender ID: ${u.senderId}',
                         style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
                   ],
                 ),

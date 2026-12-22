@@ -277,8 +277,6 @@ class _UserInformationPageState extends State<UserInformationPage> with WidgetsB
             label: 'Sender ID',
             value: widget.user.senderId,
             icon: Icons.badge_outlined,
-            clickable: true,
-            onClick: () => _showEditPaidSmsDialog(context)
           ),
           _buildInfoRow(
             context: context,
