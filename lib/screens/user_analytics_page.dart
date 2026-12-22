@@ -67,7 +67,7 @@ class AnalyticsComparison {
 
 class TopUser {
   final int rank, id;
-  final String name, email, phone, role, region, district;
+  final String name, email, phone, role, region, district, senderId;
   final int consignments, paidCount, unpaidCount, parcelCount, deliveredCount;
   final double sharePct, value, paid, outstanding, collectionRate, deliveryRate, avgValue;
   final DateTime? lastActivity;
@@ -81,6 +81,7 @@ class TopUser {
         role = '${j['role'] ?? ''}',
         region = '${j['region'] ?? ''}',
         district = '${j['district'] ?? ''}',
+        senderId = '${j['sender_id'] ?? ''}',
         consignments = _i(j['total_consignments']),
         paidCount = _i(j['paid_count']),
         unpaidCount = _i(j['unpaid_count']),
@@ -827,7 +828,7 @@ class _UserAnalyticsPageState extends State<UserAnalyticsPage> {
         value: _topN,
         underline: const SizedBox.shrink(),
         isDense: true,
-        items: const [5, 10, 20, 50]
+        items: const [5, 10, 20, 50, 100, 250, 500]
             .map((n) => DropdownMenuItem(value: n, child: Text('Top $n', style: const TextStyle(fontSize: 13))))
             .toList(),
         onChanged: (v) => setState(() => _topN = v ?? 10),
@@ -951,6 +952,19 @@ class _UserAnalyticsPageState extends State<UserAnalyticsPage> {
                 Text(u.role.toUpperCase(), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
               ],
             ),
+            if (u.senderId.isNotEmpty)
+            Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Row(
+                  children: [
+                    const Icon(Icons.badge_outlined, size: 14),
+                    const SizedBox(width: 4),
+                    Text('Sender ID: u.senderId}',
+                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ),
+
             if (u.lastActivity != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),

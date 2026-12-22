@@ -271,11 +271,12 @@ class _UserInformationPageState extends State<UserInformationPage> with WidgetsB
         if(widget.user.role.toUpperCase().contains('TRANSPORTER') || widget.user.role.toUpperCase().contains('ATTENDANT') 
         || widget.user.role.toUpperCase().contains('ORGANIZER') || widget.user.role == "shop_owner")
         ...[
+          if(widget.user.senderId.isNotEmpty)
           _buildInfoRow(
             context: context,
             label: 'Sender ID',
             value: widget.user.senderId,
-            icon: Icons.receipt_long,
+            icon: Icons.badge_outlined,
             clickable: true,
             onClick: () => _showEditPaidSmsDialog(context)
           ),

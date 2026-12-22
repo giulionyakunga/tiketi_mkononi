@@ -177,6 +177,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         email: responseData['email'],
         phoneNumber: responseData['phone_number'],
         tin: responseData['tin'] ?? '',
+        senderId: responseData['sender_id'] ?? '',
         password: '',
         role: responseData['role'],
         region: responseData['region'],
