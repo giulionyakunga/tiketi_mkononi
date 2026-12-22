@@ -12,6 +12,7 @@ class UserProfile {
   final String email;
   final String phoneNumber;
   final String tin;
+  final String senderId;
   final String password;
   String role;
   final String region;
@@ -37,6 +38,7 @@ class UserProfile {
     required this.email,
     required this.phoneNumber,
     required this.tin,
+    required this.senderId,
     required this.password,
     required this.role,
     required this.region,
@@ -79,6 +81,7 @@ class UserProfile {
       'email': email,
       'phoneNumber': phoneNumber,
       'tin': tin,
+      'sender_id': senderId,
       'password': password,
       'role': role,
       'region': region,
@@ -108,6 +111,7 @@ class UserProfile {
       email: _s(json['email']),
       phoneNumber: _s(json['phoneNumber'] ?? json['phone_number']),
       tin: _s(json['tin']),
+      senderId: _s(json['sender_id']),
       password: _s(json['password']),
       role: _s(json['role']),
       region: _s(json['region']),
@@ -137,6 +141,7 @@ class UserProfile {
       email: _s(json['email']),
       phoneNumber: _s(json['phone_number']),
       tin: _s(json['tin']),                        // ← null-safe now
+      senderId: _s(json['sender_id']),                        // ← null-safe now
       password: _s(json['password']),
       role: _s(json['role']),
       region: _s(json['region']),
