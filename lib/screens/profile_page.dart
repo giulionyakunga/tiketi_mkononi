@@ -1107,8 +1107,8 @@ class _ProfilePageState extends State<ProfilePage> with WidgetsBindingObserver {
         if(role == "admin")
         _buildActionTile(
           context,
-          icon: Icons.remove_red_eye,
-          iconColor:Colors.orange[800]!,
+          icon: Icons.people_outline,
+          iconColor:Colors.blue[800]!,
           title: 'System Users',
           onTap: () {
             Navigator.pop(context);

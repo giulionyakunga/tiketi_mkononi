@@ -354,10 +354,24 @@ class _UserInformationPageState extends State<UserInformationPage> with WidgetsB
       children: [
         _buildInfoRow(
           context: context,
+          label: 'Operating System',
+          value: widget.user.operatingSystem,  
+          icon: Icons.devices_outlined,
+        ),
+        _buildInfoRow(
+          context: context,
+          label: 'App Version',
+          value: widget.user.appVersion,  
+          icon: Icons.info_outline,
+        ),
+        _buildInfoRow(
+          context: context,
           label: 'Created',
           value: DateFormat('EEE, d MMM y hh:mm a').format(widget.user.createdAt!.add(const Duration(hours: 3))),  
           icon: Icons.calendar_today_rounded,
-          copyable: (role == "admin") ? true : false,
+          copyable: true,
+          clickable: true,
+          onClick: () => Clipboard.setData(ClipboardData(text: widget.user.password))
         ),
         _buildInfoRow(
           context: context,
@@ -486,13 +500,9 @@ class _UserInformationPageState extends State<UserInformationPage> with WidgetsB
                   children: [
                     Expanded(
                       child: GestureDetector(
-                        onTap: copyable
-                            ? () {
-                                Clipboard.setData(ClipboardData(text: widget.user.password));
-                              }
-                            : clickable ? () {
-                                onClick!();
-                              } : null,
+                        onTap: clickable ? () {
+                          onClick!();
+                        } : null,
                         child: Text(
                           value,
                           style: TextStyle(

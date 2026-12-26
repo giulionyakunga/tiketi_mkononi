@@ -21,6 +21,8 @@ class UserProfile {
   final String street;
   final String token;
   final String? imageUrl;
+  final String operatingSystem;
+  final String appVersion;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -47,6 +49,8 @@ class UserProfile {
     required this.street,
     required this.token,
     this.imageUrl,
+    required this.operatingSystem,
+    required this.appVersion,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -90,6 +94,8 @@ class UserProfile {
       'street': street,
       'token': token,
       'imageUrl': imageUrl,
+      'app_version': appVersion,
+      'operating_system': operatingSystem,
       'createdAt': createdAt?.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
     };
@@ -120,6 +126,8 @@ class UserProfile {
       street: _s(json['street']),
       token: _s(json['token']),
       imageUrl: json['imageUrl'] != null ? _s(json['imageUrl']) : null,
+      appVersion: _s(json['app_version']),
+      operatingSystem: _s(json['operating_system']),
       createdAt: _d(json['createdAt'] ?? json['created_at']),
       updatedAt: _d(json['updatedAt'] ?? json['updated_at']),
     );
@@ -150,6 +158,8 @@ class UserProfile {
       street: _s(json['street']),
       token: _s(json['token']),
       imageUrl: json['image_url'] != null ? _s(json['image_url']) : null,
+      appVersion: _s(json['app_version']),
+      operatingSystem: _s(json['operating_system']),
       createdAt: _d(json['createdAt'] ?? json['created_at']),
       updatedAt: _d(json['updatedAt'] ?? json['updated_at']),
     );

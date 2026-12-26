@@ -186,6 +186,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         street: responseData['street'],
         token: responseData['token'],
         imageUrl: responseData['image_url'],
+        appVersion: responseData['app_version'],
+        operatingSystem: responseData['operating_system'],
         createdAt: DateTime.parse(responseData['createdAt']),
         updatedAt: DateTime.parse(responseData['updatedAt']),
       );

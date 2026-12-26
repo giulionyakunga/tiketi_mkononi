@@ -3135,10 +3135,10 @@ class _BusTicketsCheckoutPageState extends State<BusTicketsCheckoutPage> with Wi
 
     List<int> bytes = [];
 
+    const center = PosStyles(fontType: PosFontType.fontA, align: PosAlign.center);
+
     bytes += generator.text("********************************",
-      styles: const PosStyles(
-        align: PosAlign.center,
-      )
+      styles: center
     );
 
     bytes += generator.text(widget.companyName,
@@ -3146,13 +3146,12 @@ class _BusTicketsCheckoutPageState extends State<BusTicketsCheckoutPage> with Wi
         align: PosAlign.center,
         bold: true,
         height: PosTextSize.size1,
+        fontType: PosFontType.fontA,
       )
     );
 
     bytes += generator.text("********************************",
-      styles: const PosStyles(
-        align: PosAlign.center,
-      )
+      styles: center
     );
 
     bytes += generator.feed(1);
@@ -3192,6 +3191,7 @@ class _BusTicketsCheckoutPageState extends State<BusTicketsCheckoutPage> with Wi
         align: PosAlign.center,
         bold: true,
         height: PosTextSize.size1,
+        fontType: PosFontType.fontA // Explicitly Specifying Font Type
       )
     );
 

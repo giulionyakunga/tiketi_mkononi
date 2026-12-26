@@ -2164,10 +2164,10 @@ class _AddOrderPageState extends State<AddOrderPage> {
 
     List<int> bytes = [];
 
+    const center = PosStyles(fontType: PosFontType.fontA, align: PosAlign.center);
+
     bytes += generator.text("********************************",
-      styles: const PosStyles(
-        align: PosAlign.center,
-      )
+      styles: center
     );
 
     bytes += generator.text(widget.shopName,
@@ -2175,13 +2175,12 @@ class _AddOrderPageState extends State<AddOrderPage> {
         align: PosAlign.center,
         bold: true,
         height: PosTextSize.size1,
+        fontType: PosFontType.fontA,
       )
     );
 
     bytes += generator.text("********************************",
-      styles: const PosStyles(
-        align: PosAlign.center,
-      )
+      styles: center
     );
 
     bytes += generator.feed(1);
@@ -2229,6 +2228,7 @@ class _AddOrderPageState extends State<AddOrderPage> {
         bold: true,
         height: PosTextSize.size1,
         width: PosTextSize.size1,
+        fontType: PosFontType.fontA // Explicitly Specifying Font Type
       )
     );
 

@@ -1881,7 +1881,6 @@ class _AddConsignmentPageState extends State<AddConsignmentPage> {
     }
   }
 
-
   Future<void> _printBluetoothTestReceipt() async {
     debugPrint("Printing via Bluetooth...");
 
@@ -1911,10 +1910,10 @@ class _AddConsignmentPageState extends State<AddConsignmentPage> {
 
     List<int> bytes = [];
 
+    const center = PosStyles(fontType: PosFontType.fontA, align: PosAlign.center);
+
     bytes += generator.text("********************************",
-      styles: const PosStyles(
-        align: PosAlign.center,
-      )
+      styles: center
     );
 
     bytes += generator.text(widget.companyName,
@@ -1922,13 +1921,12 @@ class _AddConsignmentPageState extends State<AddConsignmentPage> {
         align: PosAlign.center,
         bold: true,
         height: PosTextSize.size1,
+        fontType: PosFontType.fontA,
       )
     );
 
     bytes += generator.text("********************************",
-      styles: const PosStyles(
-        align: PosAlign.center,
-      )
+      styles: center,
     );
 
     bytes += generator.feed(1);
@@ -1976,6 +1974,7 @@ class _AddConsignmentPageState extends State<AddConsignmentPage> {
         align: PosAlign.center,
         bold: true,
         height: PosTextSize.size1,
+        fontType: PosFontType.fontA // Explicitly Specifying Font Type
       )
     );
 
@@ -2262,6 +2261,7 @@ class _AddConsignmentPageState extends State<AddConsignmentPage> {
         bold: true,
         height: PosTextSize.size2,
         width: PosTextSize.size2,
+        fontType: PosFontType.fontA // Explicitly Specifying Font Type
       )
     );
 

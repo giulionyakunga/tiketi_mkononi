@@ -1867,58 +1867,6 @@ class _OrdersPageState extends State<OrdersPage> {
     await _selectCablePrinterDialog(); // fallback
   }
 
-  Future<void> _printBluetoothTestReceipt() async {
-    if (selectedPrinter == null) {
-      await _refreshBluetoothPrinters();
-      if (selectedPrinter == null) return;
-    }
-
-    await PrintBluetoothThermal.disconnect; // ensure clean state
-
-    bool connected = await PrintBluetoothThermal.connect(
-      macPrinterAddress: selectedPrinter!.macAdress,
-    );
-
-    if (!connected) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Printer not connected")),
-      );
-      selectedPrinter = null;
-      await _refreshBluetoothPrinters();
-      if (selectedPrinter == null) return;
-    }
-
-    final profile = await CapabilityProfile.load();
-    final generator = Generator(PaperSize.mm58, profile);
-
-    List<int> bytes = [];
-
-    bytes += generator.text("********************************",
-      styles: const PosStyles(
-        align: PosAlign.center,
-      )
-    );
-
-    bytes += generator.text(widget.shopName,
-      styles: const PosStyles(
-        align: PosAlign.center,
-        bold: true,
-        height: PosTextSize.size1,
-      )
-    );
-
-    bytes += generator.text("********************************",
-      styles: const PosStyles(
-        align: PosAlign.center,
-      )
-    );
-
-    bytes += generator.feed(1);
-    bytes += generator.cut();
-
-    await PrintBluetoothThermal.writeBytes(bytes);
-  }
-
   Future<void> _printBluetoothReceipt(Order order) async {
     debugPrint("Printing via Bluetooth...");
 
@@ -1958,6 +1906,7 @@ class _OrdersPageState extends State<OrdersPage> {
         bold: true,
         height: PosTextSize.size1,
         width: PosTextSize.size1,
+        fontType: PosFontType.fontA // Explicitly Specifying Font Type
       )
     );
 

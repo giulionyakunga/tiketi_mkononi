@@ -1654,6 +1654,7 @@ class _ConsignmentsPageState extends State<ConsignmentsPage> {
         align: PosAlign.center,
         bold: true,
         height: PosTextSize.size1,
+        fontType: PosFontType.fontA // Explicitly Specifying Font Type
       )
     );
 
@@ -1700,6 +1701,7 @@ class _ConsignmentsPageState extends State<ConsignmentsPage> {
         align: PosAlign.center,
         bold: true,
         height: PosTextSize.size1,
+        fontType: PosFontType.fontA // Explicitly Specifying Font Type
       )
     );
 
@@ -1979,6 +1981,7 @@ class _ConsignmentsPageState extends State<ConsignmentsPage> {
         bold: true,
         height: PosTextSize.size2,
         width: PosTextSize.size2,
+        fontType: PosFontType.fontA // Explicitly Specifying Font Type
       )
     );
 

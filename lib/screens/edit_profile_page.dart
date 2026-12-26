@@ -50,6 +50,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
   final _wardController = TextEditingController();
   final _streetController = TextEditingController();
   String token = "";
+  String appVersion = "";
+  String operatingSystem = "";
   String role = "";
   bool _isPasswordVisible = false;
   bool _isConfirmPasswordVisible = false;
@@ -95,6 +97,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
         _wardController.text = profile.ward;
         _streetController.text = profile.street;
         token = profile.token;
+        appVersion = profile.appVersion;
+        operatingSystem = profile.operatingSystem;
         role = profile.role;
       });
     }
@@ -181,6 +185,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
         street: _streetController.text.trim(),
         token: token,
         imageUrl: _selectedImage?.path,
+        appVersion: appVersion,
+        operatingSystem: operatingSystem,
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
       );
